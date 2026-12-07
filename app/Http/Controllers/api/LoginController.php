@@ -400,7 +400,7 @@ class LoginController extends Controller
             $renewalAmount = (float) ($ctx['renewal_amount'] ?? $ctx['renewal_price'] ?? 0);
             $billingCycle = $ctx['billing_cycle'] ?? 'Monthly';
             try {
-                $latestPlan = \App\Models\Plan::latest('id')->first() ?: new \App\Models\Plan();
+                $latestPlan = new \App\Models\Plan();
                 if (!empty($ctx['plan_name'])) {
                     $latestPlan->name = $ctx['plan_name'];
                 }
