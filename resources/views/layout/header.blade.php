@@ -327,6 +327,24 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
                 <span class="platform-badge d-none" id="swiggyBadgeCount">0</span>
             </button>
 
+            @php
+                $headerPlan = auth()->check()
+                    ? (auth()->user()->getActivePlan() ?? auth()->user()->getLatestPlan() ?? \App\Models\Plan::latest('id')->first())
+                    : \App\Models\Plan::latest('id')->first();
+                $headerPlanName = $headerPlan->name ?? (function_exists('tenant') ? tenant('plan_name') : null) ?? 'Starter Plan';
+                $headerPlanExpiryRaw = $headerPlan->end_date ?? (function_exists('tenant') ? tenant('expiry_date') : null);
+                $headerPlanExpiry = $headerPlanExpiryRaw ? \Carbon\Carbon::parse($headerPlanExpiryRaw)->format('d-m-Y') : null;
+            @endphp
+            <a href="{{ route('plans.myplan') }}" class="d-none d-lg-flex align-items-center text-decoration-none me-3" title="View My Plan Details" style="height: 38px; background: #fff; border: 1px solid #e5e7eb; border-radius: 6px; padding: 0 12px; gap: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.04);">
+                <i class="fas fa-crown" style="color: #ff9f43; font-size: 14px;"></i>
+                <div class="d-flex flex-column" style="line-height: 1.15;">
+                    <span style="font-size: 12px; font-weight: 700; color: #1f2937;">{{ $headerPlanName }}</span>
+                    @if($headerPlanExpiry)
+                        <span style="font-size: 10px; color: #6b7280;">Expires: {{ $headerPlanExpiry }}</span>
+                    @endif
+                </div>
+            </a>
+
             {{-- erp menu button --}}
             @php
                 $hasErpAccess = app('hasPermission')(1, 'view') || app('hasPermission')(1, 'add')
