@@ -1098,6 +1098,7 @@
         };
 
         function showExpiredPlanModal(messageOrPayload, planName, endDate, renewalSchedule) {
+            console.log('Expired Plan Modal Payload:', messageOrPayload);
             var data = (messageOrPayload && typeof messageOrPayload === 'object' && !Array.isArray(messageOrPayload))
                 ? messageOrPayload
                 : {
