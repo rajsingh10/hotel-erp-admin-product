@@ -355,16 +355,17 @@ class PlanController extends Controller
         $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
 
         $user = auth()->user();
+        $customerName = $tenant['client_name'] ?? $user?->name ?? $request->input('name', 'Customer');
         $payload = [
             'amount' => (float) $validated['amount'],
             'client_id' => $clientId,
             'payment_type' => $validated['payment_type'],
-            'name' => $tenant['client_name'] ?? $user->name,
-            'email' => $user->email,
-            'contact' => $user->mobile ?? $user->phone ?? '',
+            'name' => $customerName,
+            'email' => $user?->email ?? $request->input('email', ''),
+            'contact' => $user?->mobile ?? $user?->phone ?? $request->input('contact', ''),
             'description' => $validated['payment_type'] === 'renewal' 
-                ? 'Plan renewal payment for ' . ($tenant['client_name'] ?? $user->name)
-                : 'Plan upgrade payment for ' . ($tenant['client_name'] ?? $user->name),
+                ? 'Plan renewal payment for ' . $customerName
+                : 'Plan upgrade payment for ' . $customerName,
         ];
 
         if ($validated['payment_type'] === 'renewal') {
