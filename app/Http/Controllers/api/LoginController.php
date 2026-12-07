@@ -400,14 +400,29 @@ class LoginController extends Controller
             $renewalAmount = (float) ($ctx['renewal_amount'] ?? $ctx['renewal_price'] ?? 0);
             $billingCycle = $ctx['billing_cycle'] ?? 'Monthly';
             try {
-                $latestPlan = \App\Models\Plan::latest('id')->first();
-                if ($latestPlan) {
-                    $billingCycle = $latestPlan->duration ?? $billingCycle;
-                    if (!$renewalSchedule) {
-                        $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
-                    }
-                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
+                $latestPlan = \App\Models\Plan::latest('id')->first() ?: new \App\Models\Plan();
+                if (!empty($ctx['plan_name'])) {
+                    $latestPlan->name = $ctx['plan_name'];
                 }
+                if (!empty($rawDate) && $rawDate !== 'N/A') {
+                    $latestPlan->end_date = \Carbon\Carbon::parse($rawDate)->toDateString();
+                }
+                if (!empty($ctx['start_date'])) {
+                    $latestPlan->start_date = \Carbon\Carbon::parse($ctx['start_date'])->toDateString();
+                }
+                if (!empty($ctx['billing_cycle'])) {
+                    $latestPlan->duration = $ctx['billing_cycle'];
+                }
+                if (isset($ctx['renewal_price']) && (float) $ctx['renewal_price'] > 0) {
+                    $latestPlan->renewal_price = (float) $ctx['renewal_price'];
+                } elseif (isset($ctx['price']) && (float) $ctx['price'] > 0) {
+                    $latestPlan->renewal_price = (float) $ctx['price'];
+                }
+                $billingCycle = $latestPlan->duration ?? $billingCycle;
+                if (!$renewalSchedule && !empty($latestPlan->end_date)) {
+                    $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
+                }
+                $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $renewalSchedule['expected_base_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
             } catch (\Throwable) {
             }
 
