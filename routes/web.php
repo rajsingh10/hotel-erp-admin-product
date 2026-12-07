@@ -113,6 +113,8 @@ Route::middleware(['guest:web'])->group(function () {
 
 
 Route::post('/', [LoginController::class, 'login'])->name('login');
+Route::post('/plans/razorpay/create-order', [PlanController::class, 'createRazorpayOrder'])->name('plans.razorpay.createOrder');
+Route::post('/plans/razorpay/verify', [PlanController::class, 'verifyRazorpayPayment'])->name('plans.razorpay.verify');
 Route::post('/face-login', [FaceLoginController::class, 'login'])->name('face-login');
 Route::get('/api/face-login-data', [FaceLoginController::class, 'getFaceData']);
 Route::post('/auth/face-login', [LoginController::class, 'faceLogin'])->name('auth.face-login');
@@ -538,8 +540,6 @@ Route::middleware(['auth:web', 'permission'])->group(function () {
     Route::get('/my-plan', [PlanController::class, 'myplan'])->name('plans.myplan');
     Route::get('/plan-details', [PlanController::class, 'myplan'])->name('plans.details');
     Route::get('/plans/upgrade-options', [PlanController::class, 'getUpgradePlans'])->name('plans.upgrade.options');
-    Route::post('/plans/razorpay/create-order', [PlanController::class, 'createRazorpayOrder'])->name('plans.razorpay.createOrder');
-    Route::post('/plans/razorpay/verify', [PlanController::class, 'verifyRazorpayPayment'])->name('plans.razorpay.verify');
     Route::post('/plans/process-renewal', [PlanController::class, 'processRenewalDirect'])->name('plans.processRenewalDirect');
     Route::get('/plans/invoice/pdf/{id?}', [PlanController::class, 'downloadInvoicePdf'])->name('plans.invoice.pdf');
 
