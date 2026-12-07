@@ -475,43 +475,15 @@ class PlanController extends Controller
                 ?? \App\Models\Plan::latest('id')->first();
 
             if ($validated['payment_type'] === 'renewal') {
-                $cycle = $currentPlan ? strtolower(trim((string)$currentPlan->duration)) : 'year';
-                if (!empty($validated['billing_cycle'])) {
-                    $cycle = strtolower(trim((string)$validated['billing_cycle']));
-                }
-
                 $today = \Carbon\Carbon::today('Asia/Kolkata');
-                $anchorService = app(\App\Services\BillingAnchorService::class);
-                $schedule = $currentPlan ? $anchorService->calculateRenewalSchedule($currentPlan, $today) : null;
-
-                $newEndDate = $reqNewEndDate ? \Carbon\Carbon::parse($reqNewEndDate)->toDateString() : ($schedule ? $schedule['suggested_end_date'] : $today->copy()->addMonth()->toDateString());
-                $anchorDay = ($anchorMode === 'reset_anchor' && $reqRenewalDate)
-                    ? (int)\Carbon\Carbon::parse($reqRenewalDate)->day
-                    : ($schedule ? $schedule['billing_anchor_day'] : (int)($currentPlan->billing_anchor_day ?? $today->day));
-
-                if ($currentPlan) {
-                    $planUpdates = [
-                        'is_active' => 1,
-                        'duration' => str_contains($cycle, 'month') ? 'month' : 'year',
-                        'end_date' => $newEndDate,
-                        'billing_anchor_day' => $anchorDay,
-                        'total_amount' => $validated['amount'],
-                    ];
-
-                    if ($anchorMode === 'reset_anchor') {
-                        $planUpdates['start_date'] = $reqRenewalDate ? \Carbon\Carbon::parse($reqRenewalDate)->toDateString() : $today->toDateString();
-                    } elseif (empty($currentPlan->start_date)) {
-                        $planEnd = \Carbon\Carbon::parse($newEndDate);
-                        $cycleStart = str_contains($cycle, 'month') ? $planEnd->copy()->subMonth() : $planEnd->copy()->subYear();
-                        $planUpdates['start_date'] = $cycleStart->toDateString();
-                    }
-
-                    $currentPlan->update($planUpdates);
-
-                    \App\Models\User::where('role', 'admin')->orWhere('id', auth()->id())->update([
-                        'plan_id' => $currentPlan->id,
-                    ]);
-                }
+                $renewalResult = $this->applyLocalPlanRenewal($currentPlan, [
+                    'amount' => (float)$validated['amount'],
+                    'billing_cycle' => $validated['billing_cycle'] ?? null,
+                    'anchor_mode' => $anchorMode,
+                    'renewal_date' => $reqRenewalDate,
+                    'new_end_date' => $reqNewEndDate,
+                    'today' => $today,
+                ]);
             } elseif ($validated['payment_type'] === 'upgrade' && !empty($validated['membership_id'])) {
                 $membershipResp = \Illuminate\Support\Facades\Http::timeout(6)->get("{$superAdminBase}/api/memberships/{$validated['membership_id']}");
                 $membershipData = $membershipResp->successful() ? $membershipResp->json('data') : null;
@@ -600,42 +572,18 @@ class PlanController extends Controller
             ?? auth()->user()->getLatestPlan() 
             ?? \App\Models\Plan::latest('id')->first();
 
-        $cycle = $currentPlan ? strtolower(trim((string)$currentPlan->duration)) : 'month';
-        $anchorService = app(\App\Services\BillingAnchorService::class);
-        $schedule = $currentPlan ? $anchorService->calculateRenewalSchedule($currentPlan, $today) : null;
+        $renewalResult = $this->applyLocalPlanRenewal($currentPlan, [
+            'amount' => (float)$validated['amount'],
+            'billing_cycle' => $request->input('billing_cycle'),
+            'anchor_mode' => $anchorMode,
+            'renewal_date' => $renewalDate,
+            'new_end_date' => $request->input('new_end_date'),
+            'today' => $today,
+        ]);
 
-        $newEndDate = $request->input('new_end_date')
-            ? \Carbon\Carbon::parse($request->input('new_end_date'))->toDateString()
-            : ($schedule ? $schedule['suggested_end_date'] : $today->copy()->addMonth()->toDateString());
-
-        $anchorDay = ($anchorMode === 'reset_anchor')
-            ? (int)\Carbon\Carbon::parse($renewalDate)->day
-            : ($schedule ? $schedule['billing_anchor_day'] : (int)($currentPlan->billing_anchor_day ?? $today->day));
-
-        // 1. Update local Plan in client DB
-        if ($currentPlan) {
-            $planUpdates = [
-                'is_active' => 1,
-                'duration' => str_contains($cycle, 'month') ? 'month' : 'year',
-                'end_date' => $newEndDate,
-                'billing_anchor_day' => $anchorDay,
-                'total_amount' => (float)$validated['amount'],
-            ];
-
-            if ($anchorMode === 'reset_anchor') {
-                $planUpdates['start_date'] = $renewalDate;
-            } elseif (empty($currentPlan->start_date)) {
-                $planEnd = \Carbon\Carbon::parse($newEndDate);
-                $cycleStart = str_contains($cycle, 'month') ? $planEnd->copy()->subMonth() : $planEnd->copy()->subYear();
-                $planUpdates['start_date'] = $cycleStart->toDateString();
-            }
-
-            $currentPlan->update($planUpdates);
-
-            \App\Models\User::where('role', 'admin')->orWhere('id', auth()->id())->update([
-                'plan_id' => $currentPlan->id,
-            ]);
-        }
+        $newEndDate = $renewalResult['end_date'];
+        $anchorDay = $renewalResult['billing_anchor_day'];
+        $activeStartDate = $renewalResult['start_date'];
 
         // 2. Synchronize to Super Admin
         try {
@@ -646,12 +594,12 @@ class PlanController extends Controller
                 'amount' => (float)$validated['amount'],
                 'base_amount' => (float)($request->input('base_amount') ?? $validated['amount']),
                 'tax_amount' => (float)($request->input('tax_amount') ?? 0),
-                'unit_amount' => (float)($request->input('unit_amount') ?? 0),
+                'unit_amount' => (float)($request->input('unit_amount') ?? $renewalResult['unit_amount'] ?? 0),
                 'discount_amount' => (float)($request->input('discount_amount') ?? 0),
-                'cycles_count' => (int)($request->input('cycles_count') ?? 1),
-                'cycles_charged' => (int)($request->input('cycles_charged') ?? 1),
+                'cycles_count' => (int)($request->input('cycles_count') ?? $renewalResult['cycles_charged'] ?? 1),
+                'cycles_charged' => (int)($request->input('cycles_charged') ?? $renewalResult['cycles_charged'] ?? 1),
                 'anchor_mode' => $anchorMode,
-                'start_date' => $currentPlan->start_date ?? $renewalDate,
+                'start_date' => $activeStartDate,
                 'end_date' => $newEndDate,
                 'renewal_date' => $renewalDate,
                 'payment_method' => $request->input('payment_method', 'Cash'),
@@ -670,8 +618,91 @@ class PlanController extends Controller
             'success' => true,
             'message' => 'Plan renewed successfully!',
             'new_end_date' => $newEndDate,
+            'start_date' => $activeStartDate,
             'billing_anchor_day' => $anchorDay,
         ]);
+    }
+
+    /**
+     * Shared local plan renewal logic using BillingAnchorService.
+     * Ensures end_date > start_date and preserves single-cycle unit renewal_price.
+     */
+    protected function applyLocalPlanRenewal(?\App\Models\Plan $currentPlan, array $params): array
+    {
+        $today = $params['today'] ?? \Carbon\Carbon::today();
+        $anchorMode = $params['anchor_mode'] ?? 'keep_anchor_charge_all';
+        $renewalDate = !empty($params['renewal_date'])
+            ? \Carbon\Carbon::parse($params['renewal_date'])->toDateString()
+            : $today->toDateString();
+
+        $cycle = $currentPlan ? strtolower(trim((string)$currentPlan->duration)) : 'month';
+        if (!empty($params['billing_cycle'])) {
+            $cycle = strtolower(trim((string)$params['billing_cycle']));
+        }
+        $normalizedCycle = str_contains($cycle, 'month') ? 'month' : 'year';
+
+        $anchorService = app(\App\Services\BillingAnchorService::class);
+        $schedule = $currentPlan ? $anchorService->calculateRenewalSchedule($currentPlan, $today) : null;
+
+        $anchorDay = ($anchorMode === 'reset_anchor')
+            ? (int)\Carbon\Carbon::parse($renewalDate)->day
+            : ($schedule ? $schedule['billing_anchor_day'] : (int)($currentPlan->billing_anchor_day ?? $today->day));
+
+        if ($anchorMode === 'reset_anchor') {
+            $activeStartDate = $renewalDate;
+            $newEndDate = !empty($params['new_end_date'])
+                ? \Carbon\Carbon::parse($params['new_end_date'])->toDateString()
+                : $anchorService->stepForwardOneCycle(\Carbon\Carbon::parse($activeStartDate), $anchorDay, $normalizedCycle)->toDateString();
+        } else {
+            $newEndDate = !empty($params['new_end_date'])
+                ? \Carbon\Carbon::parse($params['new_end_date'])->toDateString()
+                : ($schedule ? $schedule['suggested_end_date'] : $anchorService->stepForwardOneCycle($today, $anchorDay, $normalizedCycle)->toDateString());
+            $activeStartDate = $schedule['suggested_start_date']
+                ?? ($normalizedCycle === 'month'
+                    ? \Carbon\Carbon::parse($newEndDate)->subMonthNoOverflow()->toDateString()
+                    : \Carbon\Carbon::parse($newEndDate)->subYearNoOverflow()->toDateString());
+        }
+
+        // Guard: end_date must ALWAYS be strictly greater than start_date
+        if (\Carbon\Carbon::parse($newEndDate)->lessThanOrEqualTo(\Carbon\Carbon::parse($activeStartDate))) {
+            $newEndDate = $anchorService->stepForwardOneCycle(
+                \Carbon\Carbon::parse($activeStartDate),
+                $anchorDay,
+                $normalizedCycle
+            )->toDateString();
+        }
+
+        $unitAmount = $schedule['unit_renewal_price'] ?? ($currentPlan ? $anchorService->getUnitRenewalPrice($currentPlan) : 0.0);
+        $cyclesCharged = (int)($schedule['total_cycles'] ?? 1);
+
+        if ($currentPlan) {
+            $planUpdates = [
+                'is_active' => 1,
+                'duration' => $normalizedCycle,
+                'start_date' => $activeStartDate,
+                'end_date' => $newEndDate,
+                'billing_anchor_day' => $anchorDay,
+                'total_amount' => (float)($params['amount'] ?? 0),
+            ];
+            // Preserve single-cycle renewal_price; never overwrite with multi-cycle total
+            if (empty((float)($currentPlan->renewal_price ?? 0)) && $unitAmount > 0) {
+                $planUpdates['renewal_price'] = $unitAmount;
+            }
+
+            $currentPlan->update($planUpdates);
+
+            \App\Models\User::where('role', 'admin')->orWhere('id', auth()->id())->update([
+                'plan_id' => $currentPlan->id,
+            ]);
+        }
+
+        return [
+            'start_date' => $activeStartDate,
+            'end_date' => $newEndDate,
+            'billing_anchor_day' => $anchorDay,
+            'unit_amount' => $unitAmount,
+            'cycles_charged' => $cyclesCharged,
+        ];
     }
 
     /**
