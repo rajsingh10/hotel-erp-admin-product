@@ -432,6 +432,8 @@ class PlanController extends Controller
             $reqNewEndDate = $request->input('new_end_date');
             $reqRenewalDate = $request->input('renewal_date');
 
+            $cycles = (int) ($request->input('cycles_count') ?? $request->input('cycles_charged') ?? $request->input('cycles') ?? 1);
+
             // 1. Verify payment with Super Admin API
             $verifyResp = \Illuminate\Support\Facades\Http::timeout(12)->post("{$superAdminBase}/api/razorpay/verify-payment", [
                 'razorpay_order_id' => $validated['razorpay_order_id'],
@@ -444,8 +446,8 @@ class PlanController extends Controller
                 'anchor_mode' => $anchorMode,
                 'renewal_date' => $reqRenewalDate,
                 'new_end_date' => $reqNewEndDate,
-                'cycles_count' => $request->input('cycles_count'),
-                'cycles_charged' => $request->input('cycles_charged'),
+                'cycles_count' => $cycles,
+                'cycles_charged' => $cycles,
                 'discount_amount' => $request->input('discount_amount'),
                 'notes' => $request->input('notes'),
             ]);
