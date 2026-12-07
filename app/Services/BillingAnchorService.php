@@ -137,11 +137,13 @@ class BillingAnchorService
             : (!empty($plan->start_date) ? Carbon::parse($plan->start_date)->startOfDay() : $today->copy());
 
         $cursor = $previousEndDate->copy();
+        $lastCycleStart = $previousEndDate->copy();
         $totalCycles = 0;
         $overdueCycles = 0;
         $maxCycles = 120; // 10 years safety clamp
 
         do {
+            $lastCycleStart = $cursor->copy();
             $nextCursor = $this->stepForwardOneCycle($cursor, $anchorDay, $cycle);
             $totalCycles++;
             if ($nextCursor->lessThanOrEqualTo($today)) {
@@ -152,6 +154,7 @@ class BillingAnchorService
 
         if ($totalCycles === 0) {
             $totalCycles = 1;
+            $lastCycleStart = $previousEndDate->copy();
             $cursor = $this->stepForwardOneCycle($previousEndDate, $anchorDay, $cycle);
         }
 
@@ -163,7 +166,10 @@ class BillingAnchorService
             'billing_anchor_day'   => $anchorDay,
             'start_date'           => $plan->start_date ? Carbon::parse($plan->start_date)->toDateString() : null,
             'previous_end_date'    => $previousEndDate->toDateString(),
+            'suggested_start_date' => $lastCycleStart->toDateString(),
             'suggested_end_date'   => $cursor->toDateString(),
+            'coverage_start_date'  => $previousEndDate->toDateString(),
+            'coverage_end_date'    => $cursor->toDateString(),
             'total_cycles'         => $totalCycles,
             'overdue_cycles'       => $overdueCycles,
             'current_cycles'       => max(1, $totalCycles - $overdueCycles),

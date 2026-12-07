@@ -1124,7 +1124,8 @@
 
     function computeResetAnchorEndDate() {
         const renDateStr = document.getElementById('renewalDateInput').value || todayDateStr;
-        const d = new Date(renDateStr);
+        const [ry, rm, rd] = renDateStr.split('-').map(Number);
+        const d = new Date(ry, rm - 1, rd);
         if (currentBillingDuration.includes('year')) {
             d.setFullYear(d.getFullYear() + 1);
         } else {
