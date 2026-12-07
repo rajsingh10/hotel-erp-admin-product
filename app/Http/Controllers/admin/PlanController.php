@@ -194,7 +194,7 @@ class PlanController extends Controller
             return redirect()->route('auth.profile')->with('error', 'No active plan found.');
         }
 
-        $tenant = tenant();
+        $tenant = $this->resolveTenantForPayment($request);
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
         $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
@@ -349,7 +349,7 @@ class PlanController extends Controller
             'billing_cycle' => 'nullable|string',
         ]);
 
-        $tenant = tenant();
+        $tenant = $this->resolveTenantForPayment($request);
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
         $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
@@ -421,7 +421,7 @@ class PlanController extends Controller
             'billing_cycle' => 'nullable|string',
         ]);
 
-        $tenant = tenant();
+        $tenant = $this->resolveTenantForPayment($request);
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
         $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
@@ -485,6 +485,33 @@ class PlanController extends Controller
                     'new_end_date' => $reqNewEndDate,
                     'today' => $today,
                 ]);
+
+                try {
+                    if (\Illuminate\Support\Facades\Schema::hasTable('transactions')) {
+                        \App\Models\Transaction::create([
+                            'plan_id' => $currentPlan?->id,
+                            'user_id' => auth()->id(),
+                            'razorpay_order_id' => $validated['razorpay_order_id'],
+                            'razorpay_payment_id' => $validated['razorpay_payment_id'],
+                            'amount' => (float)$validated['amount'],
+                            'base_amount' => (float)$validated['amount'],
+                            'unit_amount' => (float)($renewalResult['unit_amount'] ?? 0),
+                            'discount_amount' => (float)($request->input('discount_amount') ?? 0),
+                            'cycles_charged' => (int)($renewalResult['cycles_charged'] ?? 1),
+                            'anchor_mode' => $anchorMode,
+                            'currency' => 'INR',
+                            'status' => 'paid',
+                            'payment_method' => 'Razorpay',
+                            'payment_type' => 'renewal',
+                            'period_start' => $renewalResult['start_date'],
+                            'period_end' => $renewalResult['end_date'],
+                            'payment_date' => $reqRenewalDate ? \Carbon\Carbon::parse($reqRenewalDate)->toDateString() : $today->toDateString(),
+                            'description' => 'Plan renewal payment',
+                        ]);
+                    }
+                } catch (\Throwable $txEx) {
+                    \Illuminate\Support\Facades\Log::warning('Local transaction record error: ' . $txEx->getMessage());
+                }
             } elseif ($validated['payment_type'] === 'upgrade' && !empty($validated['membership_id'])) {
                 $membershipResp = \Illuminate\Support\Facades\Http::timeout(6)->get("{$superAdminBase}/api/memberships/{$validated['membership_id']}");
                 $membershipData = $membershipResp->successful() ? $membershipResp->json('data') : null;
@@ -560,7 +587,7 @@ class PlanController extends Controller
             'notes' => 'nullable|string',
         ]);
 
-        $tenant = tenant();
+        $tenant = $this->resolveTenantForPayment($request);
         $clientId = $tenant['client_id'] ?? null;
         $apiUrl = config('tenant.api_url');
         $superAdminBase = preg_replace('#/api/tenant/?$#i', '', $apiUrl);
@@ -704,6 +731,45 @@ class PlanController extends Controller
             'unit_amount' => $unitAmount,
             'cycles_charged' => $cyclesCharged,
         ];
+    }
+
+    /**
+     * Resolve tenant context (and configure tenant DB if needed) for unauthenticated renewal requests.
+     */
+    protected function resolveTenantForPayment(Request $request): ?array
+    {
+        $tenant = function_exists('tenant') ? tenant() : null;
+        if (!empty($tenant) && !empty($tenant['client_id'])) {
+            return $tenant;
+        }
+
+        try {
+            $tenancy = app(\App\Services\Tenancy\TenantManager::class);
+            $cleanHost = strtolower(preg_replace('#^https?://#', '', trim((string) $request->getHost())));
+            $cleanHost = rtrim(explode('/', $cleanHost)[0], ':');
+
+            foreach ($tenancy->all() as $tItem) {
+                $tDomain = strtolower(preg_replace('#^https?://#', '', trim((string) ($tItem['domain'] ?? ''))));
+                $tDomain = rtrim(explode('/', $tDomain)[0], ':');
+                if ($tDomain !== '' && ($tDomain === $cleanHost || str_contains($tDomain, $cleanHost))) {
+                    if (!empty($tItem['db']['database']) && empty(config('database.connections.tenant.database'))) {
+                        config([
+                            'database.connections.tenant.host' => $tItem['db']['host'] ?? config('database.connections.mysql.host'),
+                            'database.connections.tenant.port' => $tItem['db']['port'] ?? config('database.connections.mysql.port'),
+                            'database.connections.tenant.database' => $tItem['db']['database'],
+                            'database.connections.tenant.username' => $tItem['db']['username'] ?? config('database.connections.mysql.username'),
+                            'database.connections.tenant.password' => $tItem['db']['password'] ?? config('database.connections.mysql.password'),
+                        ]);
+                        \Illuminate\Support\Facades\DB::purge('tenant');
+                    }
+                    return $tItem;
+                }
+            }
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('resolveTenantForPayment error: ' . $e->getMessage());
+        }
+
+        return $tenant;
     }
 
     /**
