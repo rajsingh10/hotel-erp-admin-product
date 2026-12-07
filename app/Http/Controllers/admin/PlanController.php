@@ -369,8 +369,9 @@ class PlanController extends Controller
         ];
 
         if ($validated['payment_type'] === 'renewal') {
-            $payload['cycles_count'] = (int) ($request->input('cycles_count') ?? 1);
-            $payload['cycles_charged'] = (int) ($request->input('cycles_charged') ?? $payload['cycles_count']);
+            $cycles = (int) ($request->input('cycles_count') ?? $request->input('cycles_charged') ?? $request->input('cycles') ?? 1);
+            $payload['cycles_count'] = $cycles;
+            $payload['cycles_charged'] = $cycles;
             $payload['anchor_mode'] = $request->input('anchor_mode', 'keep_anchor_charge_all');
             $payload['new_end_date'] = $request->input('new_end_date');
             $payload['renewal_date'] = $request->input('renewal_date');
@@ -789,12 +790,16 @@ class PlanController extends Controller
 
             if ($matched) {
                 if (!empty($matched['db']['database']) && empty(config('database.connections.tenant.database'))) {
+                    $baseConn = config('database.connections.mysql', []);
                     config([
-                        'database.connections.tenant.host' => $matched['db']['host'] ?? config('database.connections.mysql.host'),
-                        'database.connections.tenant.port' => $matched['db']['port'] ?? config('database.connections.mysql.port'),
-                        'database.connections.tenant.database' => $matched['db']['database'],
-                        'database.connections.tenant.username' => $matched['db']['username'] ?? config('database.connections.mysql.username'),
-                        'database.connections.tenant.password' => $matched['db']['password'] ?? config('database.connections.mysql.password'),
+                        'database.connections.tenant' => array_merge($baseConn, [
+                            'driver' => $baseConn['driver'] ?? 'mysql',
+                            'host' => $matched['db']['host'] ?? ($baseConn['host'] ?? '127.0.0.1'),
+                            'port' => $matched['db']['port'] ?? ($baseConn['port'] ?? '3306'),
+                            'database' => $matched['db']['database'],
+                            'username' => $matched['db']['username'] ?? ($baseConn['username'] ?? ''),
+                            'password' => $matched['db']['password'] ?? ($baseConn['password'] ?? ''),
+                        ]),
                     ]);
                     \Illuminate\Support\Facades\DB::purge('tenant');
                 }
