@@ -471,8 +471,8 @@ class PlanController extends Controller
             }
 
             // 3. Update the local client tenant database immediately & accurately
-            $currentPlan = auth()->user()->getActivePlan() 
-                ?? auth()->user()->getLatestPlan() 
+            $currentPlan = auth()->user()?->getActivePlan() 
+                ?? auth()->user()?->getLatestPlan() 
                 ?? \App\Models\Plan::latest('id')->first();
 
             if ($validated['payment_type'] === 'renewal') {
