@@ -396,14 +396,32 @@ class LoginController extends Controller
                 } catch (\Throwable) {}
             }
 
+            $renewalSchedule = $ctx['renewal_schedule'] ?? null;
+            $renewalAmount = (float) ($ctx['renewal_amount'] ?? $ctx['renewal_price'] ?? 0);
+            $billingCycle = $ctx['billing_cycle'] ?? 'Monthly';
+            try {
+                $latestPlan = \App\Models\Plan::latest('id')->first();
+                if ($latestPlan) {
+                    $billingCycle = $latestPlan->duration ?? $billingCycle;
+                    if (!$renewalSchedule) {
+                        $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
+                    }
+                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
+                }
+            } catch (\Throwable) {
+            }
+
             return response()->json([
-                'status'       => false,
-                'is_expired'   => $isExpired,
-                'tenant_error' => $ex->reason,
-                'error'        => $ex->getMessage(),
-                'plan_name'    => $ctx['plan_name'] ?? 'Starter',
-                'end_date'     => $formattedDate ?: 'N/A',
-                'expiry_date'  => $formattedDate ?: 'N/A',
+                'status'           => false,
+                'is_expired'       => $isExpired,
+                'tenant_error'     => $ex->reason,
+                'error'            => $ex->getMessage(),
+                'plan_name'        => $ctx['plan_name'] ?? 'Starter',
+                'end_date'         => $formattedDate ?: 'N/A',
+                'expiry_date'      => $formattedDate ?: 'N/A',
+                'renewal_amount'   => $renewalAmount,
+                'billing_cycle'    => $billingCycle,
+                'renewal_schedule' => $renewalSchedule,
             ], in_array($ex->status, [403, 404, 409, 503], true) ? $ex->status : 403);
         };
 
