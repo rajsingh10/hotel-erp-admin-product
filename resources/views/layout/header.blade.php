@@ -534,6 +534,25 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
 
 
 
+        @php
+            $headerHelpline = helpline_settings();
+            $headerHelplineActive = (bool) ($headerHelpline['is_active'] ?? true);
+            $headerHelplineTitle = 'Helpline: ' . ($headerHelpline['schedule']['mon_fri']['short_label'] ?? 'Mon–Fri') . ' ' . ($headerHelpline['schedule']['mon_fri']['short_time'] ?? '10 AM–6 PM') . ' | ' . ($headerHelpline['schedule']['saturday']['short_label'] ?? 'Sat') . ' ' . ($headerHelpline['schedule']['saturday']['short_time'] ?? '10 AM–1 PM');
+        @endphp
+        @if ($headerHelplineActive)
+        <li class="nav-item me-2" style="display:flex; align-items:center;">
+            <a href="javascript:void(0);" id="headerHelplineTrigger" class="nav-link header-helpline-btn"
+                data-bs-toggle="modal" data-bs-target="#helplineSupportModal"
+                title="{{ $headerHelplineTitle }}">
+                <span class="header-helpline-icon-wrap">
+                    <i class="fas fa-headset"></i>
+                    <span class="helpline-status-dot-indicator"></span>
+                </span>
+                <span class="d-none d-xl-inline header-helpline-label">Helpline</span>
+            </a>
+        </li>
+        @endif
+
         <!-- Notifications Bell -->
         @if ($user->role !== 'staff')
         <li class="nav-item dropdown me-1 notification-wrapper">
@@ -606,6 +625,12 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
                     <a class="dropdown-item" href="{{ route('auth.profile') }}">
                         <i class="me-2" data-feather="user"></i> My Profile
                     </a>
+                    @if ($headerHelplineActive)
+                        <a class="dropdown-item d-flex align-items-center justify-content-between py-2" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#helplineSupportModal" style="font-size: 14px; font-weight: 500;">
+                            <span><i class="fas fa-headset me-2" style="font-size: 16px; width: 20px; text-align: center; color: #ff9f43;"></i> Helpline</span>
+                            <span class="helpline-status-badge-text helpline-menu-badge">Online</span>
+                        </a>
+                    @endif
                     @if(tenant_has_sub_module(['Change Password', 'change-password'], ['Settings', 'General Settings']))
                     <a class="dropdown-item" href="{{ route('auth.change-password') }}">
                         <i class="me-2" data-feather="lock"></i> Change Password
@@ -683,6 +708,12 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
                 aria-expanded="false"><i class="fa fa-ellipsis-v"></i></a>
             <div class="dropdown-menu dropdown-menu-right">
                 <a class="dropdown-item" href="{{route('auth.profile')}}">My Profile</a>
+                @if ($headerHelplineActive)
+                    <a class="dropdown-item d-flex align-items-center justify-content-between" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#helplineSupportModal">
+                        <span><i class="fas fa-headset me-1" style="color: #ff9f43;"></i> Helpline</span>
+                        <span class="helpline-status-badge-text helpline-menu-badge">Online</span>
+                    </a>
+                @endif
                 @if(tenant_has_sub_module(['Change Password', 'change-password'], ['Settings', 'General Settings']))
                 <a class="dropdown-item" href="{{ route('auth.change-password') }}">Change Password</a>
                 @endif
@@ -1988,6 +2019,69 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
        }
    }
    div#toggle_btn1 { position: relative !important; }
+
+   .header-helpline-btn {
+       display: inline-flex !important;
+       align-items: center;
+       gap: 6px;
+       height: 36px;
+       padding: 0 10px !important;
+       border-radius: 8px;
+       border: 1px solid #e2e8f0;
+       background: #f8fafc;
+       color: #1b2850 !important;
+       font-size: 12.5px;
+       font-weight: 600;
+       transition: all 0.2s ease;
+       text-decoration: none !important;
+   }
+
+   .header-helpline-btn:hover {
+       border-color: #ff9f43;
+       background: #fff7ed;
+       color: #ea580c !important;
+   }
+
+   .header-helpline-icon-wrap {
+       position: relative;
+       display: inline-flex;
+       align-items: center;
+       justify-content: center;
+       font-size: 16px;
+   }
+
+   .helpline-status-dot-indicator {
+       position: absolute;
+       top: -3px;
+       right: -4px;
+       width: 8px;
+       height: 8px;
+       border-radius: 50%;
+       border: 1.5px solid #ffffff;
+       background-color: #16a34a;
+   }
+
+   .helpline-status-dot-indicator.is-open {
+       background-color: #16a34a;
+   }
+
+   .helpline-status-dot-indicator.is-closed {
+       background-color: #f59e0b;
+   }
+
+   .helpline-menu-badge {
+       font-size: 10px;
+       font-weight: 700;
+       padding: 2px 7px;
+       border-radius: 999px;
+       background: #dcfce7;
+       color: #15803d;
+   }
+
+   .helpline-menu-badge.is-closed {
+       background: #ffedd5;
+       color: #c2410c;
+   }
 </style>
 
 @endpush

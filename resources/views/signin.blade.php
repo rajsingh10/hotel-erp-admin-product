@@ -733,6 +733,30 @@
                             </div> -->
                         </form>
 
+                        @php
+                            $loginHelpline = helpline_settings();
+                            $loginPhoneHref = str_starts_with((string) ($loginHelpline['phone_href'] ?? ''), 'tel:')
+                                ? $loginHelpline['phone_href']
+                                : 'tel:' . ($loginHelpline['phone_href'] ?? '+919824734531');
+                        @endphp
+                        @if ($loginHelpline['is_active'] ?? true)
+                            <div class="mt-3" style="background: #fff8f2; border: 1px dashed #fed7aa; border-radius: 12px; padding: 10px 14px; font-size: 12.5px; color: #334155;">
+                                <div class="d-flex align-items-center justify-content-between flex-wrap gap-1 mb-1">
+                                    <span style="font-weight: 700; color: #ea580c;">
+                                        <i class="fas fa-headset me-1"></i> Helpline Support
+                                    </span>
+                                    <a href="{{ $loginPhoneHref }}" style="font-weight: 700; color: #1b2850; text-decoration: none;">
+                                        <i class="fas fa-phone-alt me-1" style="color: #f97316; font-size: 11px;"></i>{{ $loginHelpline['phone'] ?? '+91 9824734531' }}
+                                    </a>
+                                </div>
+                                <div style="font-size: 11.5px; color: #64748b; line-height: 1.4;">
+                                    <strong>Mon–Fri:</strong> {{ $loginHelpline['schedule']['mon_fri']['time_text'] ?? ($loginHelpline['monday_friday_timing'] ?? '10:00 AM – 6:00 PM') }}
+                                    <span class="mx-1">|</span>
+                                    <strong>Sat:</strong> {{ $loginHelpline['schedule']['saturday']['time_text'] ?? ($loginHelpline['saturday_timing'] ?? '10:00 AM – 1:00 PM') }}
+                                </div>
+                            </div>
+                        @endif
+
                     </div>
                 </div>
             </div>
@@ -1064,17 +1088,32 @@
                         <i class="fas fa-sync-alt me-2"></i> <span id="expiredModalRenewBtnText">Renew Plan Now</span>
                     </button>
 
+                    @php
+                        $modalHelpline = helpline_settings();
+                        $modalPhoneHref = str_starts_with((string) ($modalHelpline['phone_href'] ?? ''), 'tel:')
+                            ? $modalHelpline['phone_href']
+                            : 'tel:' . ($modalHelpline['phone_href'] ?? '+919824734531');
+                    @endphp
+                    @if ($modalHelpline['is_active'] ?? true)
                     <div style="text-align: left; background: #fff5f5; border-radius: 12px; padding: 14px 16px; border: 1px dashed #fca5a5;">
                         <h5 style="color: #f97316; font-size: 15px; font-weight: 700; margin-bottom: 10px;">
                             Contact us to Renew:
                         </h5>
                         <p style="font-size: 14px; color: #334155; margin-bottom: 8px; font-weight: 600;">
-                            <i class="fas fa-phone me-2" style="color: #f97316;"></i> +91 9824734531
+                            <a href="{{ $modalPhoneHref }}" style="color: inherit; text-decoration: none;">
+                                <i class="fas fa-phone me-2" style="color: #f97316;"></i> {{ $modalHelpline['phone'] ?? '+91 9824734531' }}
+                            </a>
                         </p>
-                        <p style="font-size: 14px; color: #334155; margin-bottom: 0; font-weight: 600;">
-                            <i class="fas fa-envelope me-2" style="color: #f97316;"></i> info@fableadtechnolabs.com
+                        <p style="font-size: 14px; color: #334155; margin-bottom: 8px; font-weight: 600;">
+                            <a href="mailto:{{ $modalHelpline['email'] ?? 'info@fableadtechnolabs.com' }}" style="color: inherit; text-decoration: none;">
+                                <i class="fas fa-envelope me-2" style="color: #f97316;"></i> {{ $modalHelpline['email'] ?? 'info@fableadtechnolabs.com' }}
+                            </a>
+                        </p>
+                        <p style="font-size: 12px; color: #64748b; margin-bottom: 0;">
+                            <i class="far fa-clock me-2" style="color: #f97316;"></i> Mon–Fri: {{ $modalHelpline['schedule']['mon_fri']['time_text'] ?? '10:00 AM – 6:00 PM' }} | Sat: {{ $modalHelpline['schedule']['saturday']['time_text'] ?? '10:00 AM – 1:00 PM' }}
                         </p>
                     </div>
+                    @endif
                 </div>
             </div>
         </div>
