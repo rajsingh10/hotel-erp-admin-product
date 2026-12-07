@@ -355,10 +355,24 @@
                                     @endif
                                 </td>
                                 <td style="color: #475569; font-size: 12px; padding: 10px 12px;">
-                                    @if(!empty($txData['period_start']) && !empty($txData['period_end']))
-                                        <div><i class="far fa-calendar-check text-muted me-1"></i> {{ \Carbon\Carbon::parse($txData['period_start'])->format('d-m-Y') }} to {{ \Carbon\Carbon::parse($txData['period_end'])->format('d-m-Y') }}</div>
+                                    @php
+                                        $tblStartRaw = !empty($txData['period_start']) ? $txData['period_start'] : (!empty($txData['start_date']) ? $txData['start_date'] : null);
+                                        $tblEndRaw = !empty($txData['period_end']) ? $txData['period_end'] : (!empty($txData['end_date']) ? $txData['end_date'] : null);
+                                        $parseCalendar = static function ($val) {
+                                            if (empty($val)) return null;
+                                            $s = trim((string) $val);
+                                            if (str_contains($s, 'T') && str_ends_with($s, 'Z')) {
+                                                return \Carbon\Carbon::parse($s)->timezone('Asia/Kolkata');
+                                            }
+                                            return \Carbon\Carbon::parse(substr($s, 0, 10));
+                                        };
+                                        $tblStart = $parseCalendar($tblStartRaw);
+                                        $tblEnd = $parseCalendar($tblEndRaw);
+                                    @endphp
+                                    @if($tblStart && $tblEnd)
+                                        <div><i class="far fa-calendar-check text-muted me-1"></i> {{ $tblStart->format('d-m-Y') }} to {{ $tblEnd->format('d-m-Y') }}</div>
                                     @elseif(!empty($txData['created_at']))
-                                        <div><i class="far fa-calendar-check text-muted me-1"></i> {{ \Carbon\Carbon::parse($txData['created_at'])->format('d-m-Y') }} to {{ \Carbon\Carbon::parse($txData['created_at'])->addYear()->format('d-m-Y') }}</div>
+                                        <div><i class="far fa-calendar-check text-muted me-1"></i> {{ \Carbon\Carbon::parse($txData['created_at'])->timezone('Asia/Kolkata')->format('d-m-Y') }} to {{ \Carbon\Carbon::parse($txData['created_at'])->timezone('Asia/Kolkata')->addMonth()->format('d-m-Y') }}</div>
                                     @else
                                         <div>{{ $txData['description'] ?? 'Plan Subscription' }}</div>
                                     @endif
@@ -737,14 +751,24 @@
                                     $txDiscount = (float)($tx['discount_amount'] ?? 0);
                                     $txMethod = strtoupper((string)($tx['payment_method'] ?? 'CASH'));
                                     
-                                    // Parse coverage dates
-                                    $rawStart = !empty($tx['period_start']) ? $tx['period_start'] : (!empty($tx['start_date']) ? $tx['start_date'] : ($tx['created_at'] ?? null));
-                                    $rawEnd = !empty($tx['period_end']) ? $tx['period_end'] : (!empty($tx['end_date']) ? $tx['end_date'] : null);
+                                    // Parse coverage dates safely without UTC -5:30 day shift
+                                    $parseCalendarDateStr = static function ($val): ?string {
+                                        if (empty($val)) return null;
+                                        $s = trim((string) $val);
+                                        if (str_contains($s, 'T') && str_ends_with($s, 'Z')) {
+                                            return \Carbon\Carbon::parse($s)->timezone('Asia/Kolkata')->format('Y-m-d');
+                                        }
+                                        return \Carbon\Carbon::parse(substr($s, 0, 10))->format('Y-m-d');
+                                    };
+                                    $rawStart = $parseCalendarDateStr(!empty($tx['period_start']) ? $tx['period_start'] : (!empty($tx['start_date']) ? $tx['start_date'] : ($tx['created_at'] ?? null)));
+                                    $rawEnd = $parseCalendarDateStr(!empty($tx['period_end']) ? $tx['period_end'] : (!empty($tx['end_date']) ? $tx['end_date'] : null));
 
                                     // Calculate months / duration for easy understanding
                                     $monthsCount = 1;
                                     if (!empty($tx['cycles_charged']) && (int)$tx['cycles_charged'] > 0) {
                                         $monthsCount = (int)$tx['cycles_charged'];
+                                    } elseif ($unitRenewalPrice > 0 && $txBase > $unitRenewalPrice && abs($txBase - ($unitRenewalPrice * round($txBase / $unitRenewalPrice))) < 1.0) {
+                                        $monthsCount = max(1, (int) round($txBase / $unitRenewalPrice));
                                     } elseif ($rawStart && $rawEnd) {
                                         $dStart = \Carbon\Carbon::parse($rawStart);
                                         $dEnd = \Carbon\Carbon::parse($rawEnd);
@@ -752,11 +776,11 @@
                                         $monthsCount = max(1, (int)round($diffDays / 30));
                                     }
 
-                                    // Reconcile dates to guarantee exact coverage periods matching Super Admin (Images 2 & 3)
+                                    // Reconcile dates to guarantee full multi-month coverage periods matching Super Admin
                                     $isRenewalTx = (strtoupper((string)($tx['payment_type'] ?? '')) === 'RENEWAL') || (stripos((string)($tx['notes'] ?? ($tx['description'] ?? '')), 'renewal') !== false);
                                     if ($isRenewalTx && $rawEnd && $monthsCount > 0) {
                                         $expectedStart = \Carbon\Carbon::parse($rawEnd)->subMonths($monthsCount)->format('Y-m-d');
-                                        if (!$rawStart || $rawStart < $expectedStart) {
+                                        if (!$rawStart || $rawStart < $expectedStart || ($monthsCount > 1 && $rawStart > $expectedStart)) {
                                             $rawStart = $expectedStart;
                                         }
                                     } elseif (!$isRenewalTx && $rawStart && $rawEnd) {
@@ -769,7 +793,9 @@
                                     $pStartFormatted = $rawStart ? str_replace('Sep ', 'Sept ', \Carbon\Carbon::parse($rawStart)->format('d M Y')) : 'N/A';
                                     $pEndFormatted = $rawEnd ? str_replace('Sep ', 'Sept ', \Carbon\Carbon::parse($rawEnd)->format('d M Y')) : 'N/A';
 
-                                    $unitRate = ($monthsCount > 0 && $txBase > 0) ? round($txBase / $monthsCount, 2) : $txBase;
+                                    $unitRate = (!empty($tx['unit_amount']) && (float)$tx['unit_amount'] > 0)
+                                        ? (float)$tx['unit_amount']
+                                        : (($monthsCount > 0 && $txBase > 0) ? round($txBase / $monthsCount, 2) : $txBase);
                                     if ($unitRate <= 0) {
                                         $unitRate = $unitRenewalPrice;
                                     }
