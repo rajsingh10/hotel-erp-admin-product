@@ -747,23 +747,55 @@ class PlanController extends Controller
             $tenancy = app(\App\Services\Tenancy\TenantManager::class);
             $cleanHost = strtolower(preg_replace('#^https?://#', '', trim((string) $request->getHost())));
             $cleanHost = rtrim(explode('/', $cleanHost)[0], ':');
+            $loginId = strtolower(trim((string) ($request->input('email') ?: $request->input('username') ?: '')));
 
-            foreach ($tenancy->all() as $tItem) {
-                $tDomain = strtolower(preg_replace('#^https?://#', '', trim((string) ($tItem['domain'] ?? ''))));
-                $tDomain = rtrim(explode('/', $tDomain)[0], ':');
-                if ($tDomain !== '' && ($tDomain === $cleanHost || str_contains($tDomain, $cleanHost))) {
-                    if (!empty($tItem['db']['database']) && empty(config('database.connections.tenant.database'))) {
-                        config([
-                            'database.connections.tenant.host' => $tItem['db']['host'] ?? config('database.connections.mysql.host'),
-                            'database.connections.tenant.port' => $tItem['db']['port'] ?? config('database.connections.mysql.port'),
-                            'database.connections.tenant.database' => $tItem['db']['database'],
-                            'database.connections.tenant.username' => $tItem['db']['username'] ?? config('database.connections.mysql.username'),
-                            'database.connections.tenant.password' => $tItem['db']['password'] ?? config('database.connections.mysql.password'),
-                        ]);
-                        \Illuminate\Support\Facades\DB::purge('tenant');
+            $allTenants = $tenancy->all();
+            $matched = null;
+            $reqClientId = (int) $request->input('client_id', 0);
+
+            if ($reqClientId > 0) {
+                foreach ($allTenants as $tItem) {
+                    if ((int) ($tItem['client_id'] ?? 0) === $reqClientId) {
+                        $matched = $tItem;
+                        break;
                     }
-                    return $tItem;
                 }
+            }
+
+            if (!$matched && $loginId !== '') {
+                foreach ($allTenants as $tItem) {
+                    $tUser = strtolower(trim((string) ($tItem['username'] ?? '')));
+                    $tEmail = strtolower(trim((string) ($tItem['work_email'] ?? $tItem['email'] ?? '')));
+                    if ($tUser === $loginId || $tEmail === $loginId) {
+                        $matched = $tItem;
+                        break;
+                    }
+                }
+            }
+
+            if (!$matched) {
+                foreach ($allTenants as $tItem) {
+                    $tDomain = strtolower(preg_replace('#^https?://#', '', trim((string) ($tItem['domain'] ?? ''))));
+                    $tDomain = rtrim(explode('/', $tDomain)[0], ':');
+                    if ($tDomain !== '' && ($tDomain === $cleanHost || str_contains($tDomain, $cleanHost))) {
+                        $matched = $tItem;
+                        break;
+                    }
+                }
+            }
+
+            if ($matched) {
+                if (!empty($matched['db']['database']) && empty(config('database.connections.tenant.database'))) {
+                    config([
+                        'database.connections.tenant.host' => $matched['db']['host'] ?? config('database.connections.mysql.host'),
+                        'database.connections.tenant.port' => $matched['db']['port'] ?? config('database.connections.mysql.port'),
+                        'database.connections.tenant.database' => $matched['db']['database'],
+                        'database.connections.tenant.username' => $matched['db']['username'] ?? config('database.connections.mysql.username'),
+                        'database.connections.tenant.password' => $matched['db']['password'] ?? config('database.connections.mysql.password'),
+                    ]);
+                    \Illuminate\Support\Facades\DB::purge('tenant');
+                }
+                return $matched;
             }
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('resolveTenantForPayment error: ' . $e->getMessage());

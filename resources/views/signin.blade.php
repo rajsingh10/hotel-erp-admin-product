@@ -1272,6 +1272,7 @@
                     dataType: 'json',
                     data: {
                         _token: csrfToken,
+                        client_id: window.expiredPlanData.client_id || '',
                         email: userEmail || username,
                         username: username,
                         amount: amount,
