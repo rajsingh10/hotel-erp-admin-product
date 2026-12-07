@@ -475,6 +475,7 @@ class LoginController extends Controller
             return response()->json([
                 'status'           => false,
                 'is_expired'       => $isExpired,
+                'client_id'        => $ctx['client_id'] ?? null,
                 'tenant_error'     => $ex->reason,
                 'error'            => $ex->getMessage(),
                 'plan_name'        => $ctx['plan_name'] ?? 'Starter',
