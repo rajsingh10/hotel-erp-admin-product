@@ -43,8 +43,8 @@ class Plan extends Model
         'branch_limit' => 'integer',
         'storage_limit' => 'integer',
         'is_active' => 'boolean',
-        'start_date' => 'date',
-        'end_date' => 'date',
+        'start_date' => 'date:Y-m-d',
+        'end_date' => 'date:Y-m-d',
         'features' => 'array',
         'sub_modules' => 'array',
     ];

@@ -203,15 +203,24 @@ class PlanController extends Controller
         if ($tenant && !empty($tenant['expiry_date']) && $plan) {
             $tenantExpiry = \Carbon\Carbon::parse($tenant['expiry_date'])->format('Y-m-d');
             $tenantStart = !empty($tenant['start_date']) ? \Carbon\Carbon::parse($tenant['start_date'])->format('Y-m-d') : null;
+            $currentEndDate = !empty($plan->end_date) ? \Carbon\Carbon::parse($plan->end_date)->format('Y-m-d') : null;
+            $currentStartDate = !empty($plan->start_date) ? \Carbon\Carbon::parse($plan->start_date)->format('Y-m-d') : null;
+            $effectiveEndDate = $tenantExpiry ?: $currentEndDate;
+            $originalStartDate = !empty($tenant['original_start_date']) ? \Carbon\Carbon::parse($tenant['original_start_date'])->format('Y-m-d') : null;
             
             $needsUpdate = false;
             $updateData = [];
 
-            if ($plan->end_date !== $tenantExpiry) {
+            if ($currentEndDate !== $tenantExpiry) {
                 $updateData['end_date'] = $tenantExpiry;
                 $needsUpdate = true;
             }
-            if ($tenantStart && $plan->start_date !== $tenantStart) {
+            if (
+                $tenantStart
+                && $currentStartDate !== $tenantStart
+                && (!$effectiveEndDate || $tenantStart < $effectiveEndDate)
+                && !($originalStartDate && $tenantStart === $originalStartDate && $currentStartDate && $currentStartDate > $originalStartDate && (!$effectiveEndDate || $currentStartDate < $effectiveEndDate))
+            ) {
                 $updateData['start_date'] = $tenantStart;
                 $needsUpdate = true;
             }
@@ -471,7 +480,7 @@ class PlanController extends Controller
                     $cycle = strtolower(trim((string)$validated['billing_cycle']));
                 }
 
-                $today = \Carbon\Carbon::today();
+                $today = \Carbon\Carbon::today('Asia/Kolkata');
                 $anchorService = app(\App\Services\BillingAnchorService::class);
                 $schedule = $currentPlan ? $anchorService->calculateRenewalSchedule($currentPlan, $today) : null;
 
@@ -508,7 +517,7 @@ class PlanController extends Controller
                 $membershipData = $membershipResp->successful() ? $membershipResp->json('data') : null;
 
                 $cycle = !empty($validated['billing_cycle']) ? strtolower(trim((string)$validated['billing_cycle'])) : 'year';
-                $today = \Carbon\Carbon::today();
+                $today = \Carbon\Carbon::today('Asia/Kolkata');
                 $startDate = $today->toDateString();
                 $endDate = str_contains($cycle, 'month') 
                     ? $today->copy()->addMonth()->toDateString() 
