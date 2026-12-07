@@ -285,6 +285,15 @@ class IdentifyTenant
             $billingCycle = $e->context['billing_cycle'] ?? 'Monthly';
 
             try {
+                $tenantData = function_exists('tenant') ? tenant() : null;
+                if (is_array($tenantData)) {
+                    $planName = $planName ?: ($tenantData['plan_name'] ?? null);
+                    $endDate = $endDate ?: ($tenantData['expiry_date'] ?? null);
+                    $billingCycle = $tenantData['billing_cycle'] ?? $billingCycle;
+                    $renewalSchedule = $renewalSchedule ?: ($tenantData['renewal_schedule'] ?? null);
+                    $renewalAmount = $renewalAmount ?: (float) ($tenantData['renewal_amount'] ?? $tenantData['renewal_price'] ?? 0);
+                }
+
                 $latestPlan = \App\Models\Plan::latest('id')->first();
                 if ($latestPlan) {
                     $planName = $planName ?: ($latestPlan->name ?? 'Starter');
@@ -293,7 +302,7 @@ class IdentifyTenant
                     if (!$renewalSchedule) {
                         $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
                     }
-                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? 0);
+                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
                 }
             } catch (\Throwable) {
             }
