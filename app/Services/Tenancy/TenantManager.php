@@ -374,7 +374,15 @@ class TenantManager
                 $reason,
                 'This license is inactive or the subscription has expired.',
                 403,
-                ['expiry_date' => $tenant['expiry_date'] ?? null]
+                [
+                    'expiry_date' => $tenant['expiry_date'] ?? null,
+                    'plan_name' => $tenant['plan_name'] ?? 'Starter',
+                    'billing_cycle' => $tenant['billing_cycle'] ?? null,
+                    'renewal_price' => $tenant['renewal_price'] ?? null,
+                    'renewal_amount' => $tenant['renewal_amount'] ?? $tenant['renewal_price'] ?? null,
+                    'price' => $tenant['price'] ?? null,
+                    'start_date' => $tenant['start_date'] ?? null,
+                ]
             );
         }
 
@@ -488,6 +496,11 @@ class TenantManager
             throw new TenantResolutionException($reason, "Tenant #{$tenantId} is currently not active or subscription has expired.", 403, [
                 'expiry_date' => $tenant['expiry_date'] ?? null,
                 'plan_name' => $tenant['plan_name'] ?? 'Starter',
+                'billing_cycle' => $tenant['billing_cycle'] ?? null,
+                'renewal_price' => $tenant['renewal_price'] ?? null,
+                'renewal_amount' => $tenant['renewal_amount'] ?? $tenant['renewal_price'] ?? null,
+                'price' => $tenant['price'] ?? null,
+                'start_date' => $tenant['start_date'] ?? null,
             ]);
         }
 
