@@ -2022,18 +2022,25 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
 
    .header-helpline-btn {
        display: inline-flex !important;
-       align-items: center;
-       gap: 6px;
-       height: 36px;
-       padding: 0 10px !important;
-       border-radius: 8px;
-       border: 1px solid #e2e8f0;
-       background: #f8fafc;
+       align-items: center !important;
+       justify-content: center !important;
+       gap: 6px !important;
+       height: 36px !important;
+       min-height: 36px !important;
+       max-height: 36px !important;
+       line-height: 1 !important;
+       padding: 0 12px !important;
+       margin: 0 !important;
+       align-self: center !important;
+       border-radius: 8px !important;
+       border: 1px solid #e2e8f0 !important;
+       background: #f8fafc !important;
        color: #1b2850 !important;
-       font-size: 12.5px;
-       font-weight: 600;
+       font-size: 12.5px !important;
+       font-weight: 600 !important;
        transition: all 0.2s ease;
        text-decoration: none !important;
+       overflow: visible !important;
    }
 
    .header-helpline-btn:hover {

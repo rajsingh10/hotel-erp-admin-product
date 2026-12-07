@@ -524,7 +524,7 @@
         }
     }
 
-    /* Pin Helpline Card at Bottom of Sidebar */
+    /* Pin Quick Footer & Helpline Card at Bottom of Sidebar without overlap */
     #sidebar {
         display: flex !important;
         flex-direction: column !important;
@@ -532,16 +532,21 @@
         overflow: hidden !important;
     }
 
-    #sidebar > .slimScrollDiv {
+    #sidebar > .slimScrollDiv,
+    #sidebar.has-quick-footer > .slimScrollDiv {
         flex: 1 1 auto !important;
         min-height: 0 !important;
         height: auto !important;
+        max-height: none !important;
         width: 100% !important;
         overflow: hidden !important;
     }
 
     #sidebar > .slimScrollDiv > .sidebar-inner,
-    #sidebar > .sidebar-inner {
+    #sidebar > .sidebar-inner,
+    #sidebar.has-quick-footer > .slimScrollDiv > .sidebar-inner,
+    #sidebar.has-quick-footer > .sidebar-inner.slimscroll,
+    #sidebar.has-quick-footer .sidebar-inner {
         flex: 1 1 auto !important;
         min-height: 0 !important;
         height: 100% !important;
@@ -549,6 +554,22 @@
         width: 100% !important;
         overflow-y: auto !important;
         overflow-x: hidden !important;
+    }
+
+    #sidebar.has-quick-footer #sidebar-menu {
+        padding-bottom: 12px !important;
+    }
+
+    @media (min-width: 992px) {
+        #sidebar .sidebar-quick-footer {
+            position: static !important;
+            left: auto !important;
+            right: auto !important;
+            bottom: auto !important;
+            flex: 0 0 auto !important;
+            width: 100% !important;
+            box-shadow: none !important;
+        }
     }
 
     .sidebar-helpline-footer {
