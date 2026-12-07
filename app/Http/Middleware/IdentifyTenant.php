@@ -302,7 +302,10 @@ class IdentifyTenant
                     if (!$renewalSchedule) {
                         $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
                     }
-                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
+                    $scheduleAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $renewalSchedule['expected_base_amount'] ?? 0);
+                    $renewalAmount = $scheduleAmount > 0
+                        ? $scheduleAmount
+                        : (float) (((float) ($latestPlan->renewal_price ?? 0)) > 0 ? $latestPlan->renewal_price : (((float) ($latestPlan->price ?? 0)) > 0 ? $latestPlan->price : $renewalAmount));
                 }
             } catch (\Throwable) {
             }

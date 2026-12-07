@@ -415,8 +415,14 @@ class LoginController extends Controller
                 }
                 if (isset($ctx['renewal_price']) && (float) $ctx['renewal_price'] > 0) {
                     $latestPlan->renewal_price = (float) $ctx['renewal_price'];
+                } elseif (isset($ctx['renewal_amount']) && (float) $ctx['renewal_amount'] > 0) {
+                    $latestPlan->renewal_price = (float) $ctx['renewal_amount'];
                 } elseif (isset($ctx['price']) && (float) $ctx['price'] > 0) {
                     $latestPlan->renewal_price = (float) $ctx['price'];
+                } elseif (isset($ctx['plan_price']) && (float) $ctx['plan_price'] > 0) {
+                    $latestPlan->renewal_price = (float) $ctx['plan_price'];
+                } elseif (isset($ctx['amount']) && (float) $ctx['amount'] > 0) {
+                    $latestPlan->renewal_price = (float) $ctx['amount'];
                 } else {
                     try {
                         $cleanHost = strtolower(preg_replace('#^https?://#', '', trim((string) $request->getHost())));
@@ -425,7 +431,7 @@ class LoginController extends Controller
                             $tDomain = strtolower(preg_replace('#^https?://#', '', trim((string) ($tItem['domain'] ?? ''))));
                             $tDomain = rtrim(explode('/', $tDomain)[0], ':');
                             if ($tDomain !== '' && ($tDomain === $cleanHost || str_contains($tDomain, $cleanHost))) {
-                                $tPrice = (float) ($tItem['renewal_amount'] ?? $tItem['renewal_price'] ?? $tItem['amount'] ?? $tItem['price'] ?? 0);
+                                $tPrice = (float) ($tItem['renewal_amount'] ?? $tItem['renewal_price'] ?? $tItem['plan_price'] ?? $tItem['amount'] ?? $tItem['price'] ?? $tItem['total_amount'] ?? 0);
                                 if ($tPrice > 0) {
                                     $latestPlan->renewal_price = $tPrice;
                                 }
@@ -438,12 +444,16 @@ class LoginController extends Controller
                     } catch (\Throwable) {
                     }
                 }
-                if (empty($latestPlan->renewal_price) && !empty(config('database.connections.tenant.database'))) {
+                if (empty((float) ($latestPlan->renewal_price ?? 0)) && !empty(config('database.connections.tenant.database'))) {
                     try {
                         $tenantPlan = \App\Models\Plan::on('tenant')->latest('id')->first();
                         if ($tenantPlan) {
-                            $latestPlan->renewal_price = (float) ($tenantPlan->renewal_price ?? $tenantPlan->price ?? 0);
-                            $latestPlan->price = (float) ($tenantPlan->price ?? 0);
+                            $tpRenewal = (float) ($tenantPlan->renewal_price ?? 0);
+                            $tpFinal = (float) ($tenantPlan->final_price ?? 0);
+                            $tpPrice = (float) ($tenantPlan->price ?? 0);
+                            $tpTotal = (float) ($tenantPlan->total_amount ?? 0);
+                            $latestPlan->renewal_price = $tpRenewal > 0 ? $tpRenewal : ($tpFinal > 0 ? $tpFinal : ($tpPrice > 0 ? $tpPrice : $tpTotal));
+                            $latestPlan->price = $tpPrice;
                             if (empty($latestPlan->duration) && !empty($tenantPlan->duration)) {
                                 $latestPlan->duration = $tenantPlan->duration;
                             }
@@ -455,7 +465,10 @@ class LoginController extends Controller
                 if (!$renewalSchedule && !empty($latestPlan->end_date)) {
                     $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
                 }
-                $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $renewalSchedule['expected_base_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? $renewalAmount);
+                $scheduleAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $renewalSchedule['expected_base_amount'] ?? 0);
+                $renewalAmount = $scheduleAmount > 0
+                    ? $scheduleAmount
+                    : (float) (((float) ($latestPlan->renewal_price ?? 0)) > 0 ? $latestPlan->renewal_price : (((float) ($latestPlan->price ?? 0)) > 0 ? $latestPlan->price : $renewalAmount));
             } catch (\Throwable) {
             }
 
