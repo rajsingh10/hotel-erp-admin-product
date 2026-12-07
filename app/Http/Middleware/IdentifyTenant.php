@@ -24,7 +24,7 @@ class IdentifyTenant
 
         // Activation must be reachable before login or tenant resolution.
         // Otherwise / redirects to /license and tenancy redirects it back to /.
-        if ($request->is('license', 'license/*')) {
+        if ($request->is('license', 'license/*', 'plans/razorpay/create-order', 'plans/razorpay/verify', 'plan-renewal/*')) {
             return $next($request);
         }
 
