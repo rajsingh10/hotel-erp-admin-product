@@ -417,6 +417,22 @@ class LoginController extends Controller
                     $latestPlan->renewal_price = (float) $ctx['renewal_price'];
                 } elseif (isset($ctx['price']) && (float) $ctx['price'] > 0) {
                     $latestPlan->renewal_price = (float) $ctx['price'];
+                } elseif (!empty($login)) {
+                    try {
+                        $resolvedTenant = $tenancy->resolveByEmail($login, false);
+                        if ($resolvedTenant) {
+                            $tenancy->activate($resolvedTenant);
+                            $tenantPlan = \App\Models\Plan::latest('id')->first();
+                            if ($tenantPlan) {
+                                $latestPlan->renewal_price = $tenantPlan->renewal_price ?? $tenantPlan->price ?? 0;
+                                $latestPlan->price = $tenantPlan->price ?? 0;
+                                if (empty($latestPlan->duration)) {
+                                    $latestPlan->duration = $tenantPlan->duration;
+                                }
+                            }
+                        }
+                    } catch (\Throwable) {
+                    }
                 }
                 $billingCycle = $latestPlan->duration ?? $billingCycle;
                 if (!$renewalSchedule && !empty($latestPlan->end_date)) {
