@@ -707,31 +707,47 @@ class PlanController extends Controller
 
         $unitAmount = $schedule['unit_renewal_price'] ?? ($currentPlan ? $anchorService->getUnitRenewalPrice($currentPlan) : 0.0);
         $cyclesCharged = (int)($schedule['total_cycles'] ?? 1);
+        $planConn = !empty(config('database.connections.tenant.database')) ? 'tenant' : config('database.default');
+
+        // Keep original start_date as-is on renewal (unless reset_anchor or missing)
+        $preservedStartDate = ($anchorMode === 'reset_anchor')
+            ? $renewalDate
+            : ($currentPlan && !empty($currentPlan->start_date)
+                ? \Carbon\Carbon::parse($currentPlan->start_date)->toDateString()
+                : $activeStartDate);
 
         if ($currentPlan) {
-            $planUpdates = [
-                'is_active' => 1,
+            $currentPlan->update(['is_active' => 0]);
+
+            $newPlan = \App\Models\Plan::on($planConn)->create([
+                'name' => $currentPlan->name,
+                'price' => $currentPlan->price ?? $unitAmount,
+                'discount_percent' => $currentPlan->discount_percent ?? 0,
+                'final_price' => $currentPlan->final_price ?? $unitAmount,
+                'total_amount' => (float)($params['amount'] ?? 0),
+                'total_price' => (float)($params['amount'] ?? 0),
+                'renewal_price' => ((float)($currentPlan->renewal_price ?? 0)) > 0 ? $currentPlan->renewal_price : $unitAmount,
                 'duration' => $normalizedCycle,
-                'start_date' => $activeStartDate,
+                'start_date' => $preservedStartDate,
                 'end_date' => $newEndDate,
                 'billing_anchor_day' => $anchorDay,
-                'total_amount' => (float)($params['amount'] ?? 0),
-            ];
-            // Preserve single-cycle renewal_price; never overwrite with multi-cycle total
-            if (empty((float)($currentPlan->renewal_price ?? 0)) && $unitAmount > 0) {
-                $planUpdates['renewal_price'] = $unitAmount;
-            }
+                'subtitle' => $currentPlan->subtitle,
+                'user_limit' => $currentPlan->user_limit,
+                'branch_limit' => $currentPlan->branch_limit,
+                'storage_limit' => $currentPlan->storage_limit,
+                'is_active' => 1,
+                'sub_branch_id' => $currentPlan->sub_branch_id,
+                'features' => $currentPlan->features,
+                'sub_modules' => $currentPlan->sub_modules,
+            ]);
 
-            $currentPlan->update($planUpdates);
-
-            $userConn = !empty(config('database.connections.tenant.database')) ? 'tenant' : config('database.default');
-            \App\Models\User::on($userConn)->where('role', 'admin')->orWhere('id', auth()->id())->update([
-                'plan_id' => $currentPlan->id,
+            \App\Models\User::on($planConn)->where('role', 'admin')->orWhere('id', auth()->id())->update([
+                'plan_id' => $newPlan->id,
             ]);
         }
 
         return [
-            'start_date' => $activeStartDate,
+            'start_date' => $preservedStartDate,
             'end_date' => $newEndDate,
             'billing_anchor_day' => $anchorDay,
             'unit_amount' => $unitAmount,
