@@ -419,28 +419,20 @@ class LoginController extends Controller
                     $latestPlan->renewal_price = (float) $ctx['price'];
                 } else {
                     try {
-                        $apiUrl = rtrim((string) config('tenant.api_url'), '/');
-                        if ($apiUrl !== '') {
-                            $apiKey = (string) config('tenant.api_key', '');
-                            $http = \Illuminate\Support\Facades\Http::timeout(5);
-                            if ($apiKey !== '') {
-                                $http = $http->withHeaders([
-                                    'X-Product-Api-Key' => $apiKey,
-                                    'X-API-KEY' => $apiKey,
-                                ]);
-                            }
-                            $lookupResp = $http->get("{$apiUrl}/lookup", [
-                                'domain' => $request->getHost(),
-                            ]);
-                            if ($lookupResp->successful()) {
-                                $tData = $lookupResp->json('data') ?? $lookupResp->json();
-                                $tPrice = (float) ($tData['renewal_price'] ?? $tData['renewal_amount'] ?? $tData['price'] ?? 0);
+                        $cleanHost = strtolower(preg_replace('#^https?://#', '', trim((string) $request->getHost())));
+                        $cleanHost = rtrim(explode('/', $cleanHost)[0], ':');
+                        foreach ($tenancy->all() as $tItem) {
+                            $tDomain = strtolower(preg_replace('#^https?://#', '', trim((string) ($tItem['domain'] ?? ''))));
+                            $tDomain = rtrim(explode('/', $tDomain)[0], ':');
+                            if ($tDomain !== '' && ($tDomain === $cleanHost || str_contains($tDomain, $cleanHost))) {
+                                $tPrice = (float) ($tItem['renewal_amount'] ?? $tItem['renewal_price'] ?? $tItem['amount'] ?? $tItem['price'] ?? 0);
                                 if ($tPrice > 0) {
                                     $latestPlan->renewal_price = $tPrice;
                                 }
-                                if (empty($latestPlan->duration) && !empty($tData['billing_cycle'])) {
-                                    $latestPlan->duration = $tData['billing_cycle'];
+                                if (empty($latestPlan->duration) && !empty($tItem['billing_cycle'])) {
+                                    $latestPlan->duration = $tItem['billing_cycle'];
                                 }
+                                break;
                             }
                         }
                     } catch (\Throwable) {
