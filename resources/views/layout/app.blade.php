@@ -140,6 +140,7 @@
         </a>
     </footer>
 
+    @include('partials.helpline')
     @include('layout.footer')
     @stack('js')
 </body>

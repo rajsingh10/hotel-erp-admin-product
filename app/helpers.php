@@ -927,3 +927,21 @@ if (! function_exists('invoice_print_js_prefs')) {
         }
     }
 }
+
+if (! function_exists('helpline_settings')) {
+    /**
+     * Get normalized Helpline & Support settings dynamically from admin_products (with safe fallback).
+     *
+     * @return mixed
+     */
+    function helpline_settings(?string $key = null, $default = null)
+    {
+        try {
+            $settings = app(\App\Services\AdminProductService::class)->getHelplineSettings();
+        } catch (\Throwable) {
+            $settings = (array) config('helpline', []);
+        }
+
+        return $key === null ? $settings : data_get($settings, $key, $default);
+    }
+}
