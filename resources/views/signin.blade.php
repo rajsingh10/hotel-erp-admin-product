@@ -1281,7 +1281,7 @@
                     },
                     success: function (orderRes) {
                         var ok = orderRes.status || orderRes.success;
-                        var order = orderRes.data || orderRes;
+                        var order = orderRes.data || orderRes.order || orderRes;
                         if (!ok || !order) {
                             $btn.prop('disabled', false).html(origHtml);
                             if (typeof Swal !== 'undefined') {
