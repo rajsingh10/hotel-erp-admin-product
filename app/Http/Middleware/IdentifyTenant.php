@@ -278,13 +278,39 @@ class IdentifyTenant
         $status = in_array($e->status, [401, 403, 404, 409, 500, 503], true) ? $e->status : 403;
 
         if ($request->expectsJson() || $request->is('api/*')) {
+            $planName = $e->context['plan_name'] ?? null;
+            $endDate = $e->context['expiry_date'] ?? null;
+            $renewalSchedule = $e->context['renewal_schedule'] ?? null;
+            $renewalAmount = $e->context['renewal_amount'] ?? 0;
+            $billingCycle = $e->context['billing_cycle'] ?? 'Monthly';
+
+            try {
+                $latestPlan = \App\Models\Plan::latest('id')->first();
+                if ($latestPlan) {
+                    $planName = $planName ?: ($latestPlan->name ?? 'Starter');
+                    $endDate = $endDate ?: ($latestPlan->end_date ? \Carbon\Carbon::parse($latestPlan->end_date)->format('d-m-Y') : null);
+                    $billingCycle = $latestPlan->duration ?? $billingCycle;
+                    if (!$renewalSchedule) {
+                        $renewalSchedule = app(\App\Services\BillingAnchorService::class)->calculateRenewalSchedule($latestPlan);
+                    }
+                    $renewalAmount = (float) ($renewalSchedule['total_renewal_amount'] ?? $latestPlan->renewal_price ?? $latestPlan->price ?? 0);
+                }
+            } catch (\Throwable) {
+            }
+
             return response()->json([
                 'status' => false,
                 'success' => false,
+                'is_expired' => ($e->reason === 'expired' || str_contains(strtolower($e->getMessage()), 'expired')),
                 'tenant_error' => $e->reason,
                 'error' => $e->getMessage(),
                 'message' => $e->getMessage(),
-                'expiry_date' => $e->context['expiry_date'] ?? null,
+                'plan_name' => $planName,
+                'end_date' => $endDate,
+                'expiry_date' => $endDate,
+                'renewal_amount' => $renewalAmount,
+                'billing_cycle' => $billingCycle,
+                'renewal_schedule' => $renewalSchedule,
             ], $status);
         }
 
