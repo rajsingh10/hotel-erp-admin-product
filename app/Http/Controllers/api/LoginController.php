@@ -419,17 +419,41 @@ class LoginController extends Controller
                     $latestPlan->renewal_price = (float) $ctx['price'];
                 } else {
                     try {
-                        $resolvedTenant = $tenancy->resolveByHost($request->getHost(), false)
-                            ?: (!empty($login) ? $tenancy->resolveByEmail($login, false) : null);
-                        if ($resolvedTenant) {
-                            $tenancy->activate($resolvedTenant);
-                            $tenantPlan = \App\Models\Plan::latest('id')->first();
-                            if ($tenantPlan) {
-                                $latestPlan->renewal_price = $tenantPlan->renewal_price ?? $tenantPlan->price ?? 0;
-                                $latestPlan->price = $tenantPlan->price ?? 0;
-                                if (empty($latestPlan->duration)) {
-                                    $latestPlan->duration = $tenantPlan->duration;
+                        $apiUrl = rtrim((string) config('tenant.api_url'), '/');
+                        if ($apiUrl !== '') {
+                            $apiKey = (string) config('tenant.api_key', '');
+                            $http = \Illuminate\Support\Facades\Http::timeout(5);
+                            if ($apiKey !== '') {
+                                $http = $http->withHeaders([
+                                    'X-Product-Api-Key' => $apiKey,
+                                    'X-API-KEY' => $apiKey,
+                                ]);
+                            }
+                            $lookupResp = $http->get("{$apiUrl}/lookup", [
+                                'domain' => $request->getHost(),
+                            ]);
+                            if ($lookupResp->successful()) {
+                                $tData = $lookupResp->json('data') ?? $lookupResp->json();
+                                $tPrice = (float) ($tData['renewal_price'] ?? $tData['renewal_amount'] ?? $tData['price'] ?? 0);
+                                if ($tPrice > 0) {
+                                    $latestPlan->renewal_price = $tPrice;
                                 }
+                                if (empty($latestPlan->duration) && !empty($tData['billing_cycle'])) {
+                                    $latestPlan->duration = $tData['billing_cycle'];
+                                }
+                            }
+                        }
+                    } catch (\Throwable) {
+                    }
+                }
+                if (empty($latestPlan->renewal_price) && !empty(config('database.connections.tenant.database'))) {
+                    try {
+                        $tenantPlan = \App\Models\Plan::on('tenant')->latest('id')->first();
+                        if ($tenantPlan) {
+                            $latestPlan->renewal_price = (float) ($tenantPlan->renewal_price ?? $tenantPlan->price ?? 0);
+                            $latestPlan->price = (float) ($tenantPlan->price ?? 0);
+                            if (empty($latestPlan->duration) && !empty($tenantPlan->duration)) {
+                                $latestPlan->duration = $tenantPlan->duration;
                             }
                         }
                     } catch (\Throwable) {
