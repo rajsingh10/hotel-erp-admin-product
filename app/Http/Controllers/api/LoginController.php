@@ -444,9 +444,11 @@ class LoginController extends Controller
                     } catch (\Throwable) {
                     }
                 }
-                if (empty((float) ($latestPlan->renewal_price ?? 0)) && !empty(config('database.connections.tenant.database'))) {
+                if (empty((float) ($latestPlan->renewal_price ?? 0))) {
                     try {
-                        $tenantPlan = \App\Models\Plan::on('tenant')->latest('id')->first();
+                        $tenantPlan = !empty(config('database.connections.tenant.database'))
+                            ? \App\Models\Plan::on('tenant')->latest('id')->first()
+                            : \App\Models\Plan::latest('id')->first();
                         if ($tenantPlan) {
                             $tpRenewal = (float) ($tenantPlan->renewal_price ?? 0);
                             $tpFinal = (float) ($tenantPlan->final_price ?? 0);
