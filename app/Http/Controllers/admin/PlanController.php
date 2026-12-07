@@ -471,9 +471,10 @@ class PlanController extends Controller
             }
 
             // 3. Update the local client tenant database immediately & accurately
-            $currentPlan = auth()->user()?->getActivePlan() 
-                ?? auth()->user()?->getLatestPlan() 
-                ?? \App\Models\Plan::latest('id')->first();
+            $hasTenantConn = !empty(config('database.connections.tenant.database'));
+            $currentPlan = auth()->user()?->getActivePlan()
+                ?? auth()->user()?->getLatestPlan()
+                ?? ($hasTenantConn ? \App\Models\Plan::on('tenant')->latest('id')->first() : \App\Models\Plan::latest('id')->first());
 
             if ($validated['payment_type'] === 'renewal') {
                 $today = \Carbon\Carbon::today('Asia/Kolkata');
@@ -487,8 +488,9 @@ class PlanController extends Controller
                 ]);
 
                 try {
-                    if (\Illuminate\Support\Facades\Schema::hasTable('transactions')) {
-                        \App\Models\Transaction::create([
+                    $txConn = !empty(config('database.connections.tenant.database')) ? 'tenant' : config('database.default');
+                    if (\Illuminate\Support\Facades\Schema::connection($txConn)->hasTable('transactions')) {
+                        \App\Models\Transaction::on($txConn)->create([
                             'plan_id' => $currentPlan?->id,
                             'user_id' => auth()->id(),
                             'razorpay_order_id' => $validated['razorpay_order_id'],
@@ -719,7 +721,8 @@ class PlanController extends Controller
 
             $currentPlan->update($planUpdates);
 
-            \App\Models\User::where('role', 'admin')->orWhere('id', auth()->id())->update([
+            $userConn = !empty(config('database.connections.tenant.database')) ? 'tenant' : config('database.default');
+            \App\Models\User::on($userConn)->where('role', 'admin')->orWhere('id', auth()->id())->update([
                 'plan_id' => $currentPlan->id,
             ]);
         }
