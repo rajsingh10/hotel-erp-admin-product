@@ -1350,10 +1350,20 @@
                                                     html: 'Your plan <strong>' + (vRes.plan_name || window.expiredPlanData.plan_name) + '</strong> has been renewed until <strong>' + (vRes.new_end_date || '') + '</strong>.',
                                                     showConfirmButton: false,
                                                     timer: 2200
-                                                }).then(function () { window.location.reload(); });
+                                                }).then(function () {
+                                                    if ($('#loginForm').length) {
+                                                        $('#loginForm').trigger('submit');
+                                                    } else {
+                                                        window.location.reload();
+                                                    }
+                                                });
                                             } else {
-                                                alert(vRes.message || 'Plan renewed successfully! You can now sign in.');
-                                                window.location.reload();
+                                                alert(vRes.message || 'Plan renewed successfully! Signing you in...');
+                                                if ($('#loginForm').length) {
+                                                    $('#loginForm').trigger('submit');
+                                                } else {
+                                                    window.location.reload();
+                                                }
                                             }
                                         } else {
                                             $btn.prop('disabled', false).html(origHtml);

@@ -184,7 +184,7 @@ class PlanController extends Controller
         return redirect()->route('plans.planlist')->with('success', 'Plan deleted successfully.');
     }
 
-    public function myplan()
+    public function myplan(Request $request)
     {
         $this->ensurePlanColumns();
         $user = auth()->user();
