@@ -316,6 +316,16 @@
                                 $amount = (float)($txData['total_amount'] ?? ($txData['amount'] ?? 0));
                                 $txUnit = (float)($txData['unit_amount'] ?? ($unitRenewalPrice ?? 0));
                                 $txCycles = max(1, (int)($txData['cycles_charged'] ?? ($txData['cycles_count'] ?? 1)));
+                                if ($txCycles <= 1 && strtolower((string)$paymentType) === 'renewal') {
+                                    $pStartRaw = $txData['period_start'] ?? ($txData['start_date'] ?? null);
+                                    $pEndRaw = $txData['period_end'] ?? ($txData['end_date'] ?? null);
+                                    if (!empty($pStartRaw) && !empty($pEndRaw)) {
+                                        $diffMonths = \Carbon\Carbon::parse(substr((string)$pStartRaw, 0, 10))->diffInMonths(\Carbon\Carbon::parse(substr((string)$pEndRaw, 0, 10)));
+                                        if ($diffMonths > 1) {
+                                            $txCycles = $diffMonths;
+                                        }
+                                    }
+                                }
                                 if (($amount <= 0 || ($txCycles > 1 && $txUnit > 0 && abs($amount - $txUnit) < 0.01)) && $txUnit > 0) {
                                     $amount = max(0, round(($txUnit * $txCycles) - (float)($txData['discount_amount'] ?? 0) + (float)($txData['tax_amount'] ?? 0), 2));
                                 }
