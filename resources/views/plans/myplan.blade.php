@@ -314,12 +314,10 @@
                                 $paymentMethod = $txData['payment_method'] ?? 'Razorpay';
                                 $paymentType = $txData['payment_type'] ?? 'renewal';
                                 $amount = (float)($txData['total_amount'] ?? ($txData['amount'] ?? 0));
-                                if ($amount <= 0) {
-                                    $txUnit = (float)($txData['unit_amount'] ?? ($unitRenewalPrice ?? 0));
-                                    $txCycles = max(1, (int)($txData['cycles_charged'] ?? ($txData['cycles_count'] ?? 1)));
-                                    if ($txUnit > 0) {
-                                        $amount = max(0, round(($txUnit * $txCycles) - (float)($txData['discount_amount'] ?? 0) + (float)($txData['tax_amount'] ?? 0), 2));
-                                    }
+                                $txUnit = (float)($txData['unit_amount'] ?? ($unitRenewalPrice ?? 0));
+                                $txCycles = max(1, (int)($txData['cycles_charged'] ?? ($txData['cycles_count'] ?? 1)));
+                                if (($amount <= 0 || ($txCycles > 1 && $txUnit > 0 && abs($amount - $txUnit) < 0.01)) && $txUnit > 0) {
+                                    $amount = max(0, round(($txUnit * $txCycles) - (float)($txData['discount_amount'] ?? 0) + (float)($txData['tax_amount'] ?? 0), 2));
                                 }
                             @endphp
                             <tr style="background-color: #fff; box-shadow: 0 1px 3px rgba(0,0,0,0.03); border: 1px solid #f1f5f9;">
