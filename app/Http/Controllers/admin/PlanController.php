@@ -634,6 +634,7 @@ class PlanController extends Controller
                 'anchor_mode' => $anchorMode,
                 'start_date' => $activeStartDate,
                 'end_date' => $newEndDate,
+                'new_end_date' => $newEndDate,
                 'renewal_date' => $renewalDate,
                 'payment_method' => $request->input('payment_method', 'Cash'),
                 'notes' => $request->input('notes', 'Direct renewal from client CRM'),
