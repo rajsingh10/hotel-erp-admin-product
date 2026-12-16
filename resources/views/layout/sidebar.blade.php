@@ -1297,6 +1297,27 @@
         </div>
     @endif
 
+    <ul style="list-style: none; padding: 0 12px; margin: 8px 0 0 0;">
+        <li class="sidebar-category {{ request()->routeIs('legal.terms') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+            <a href="{{ route('legal.terms') }}" class="{{ request()->routeIs('legal.terms') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
+                <i class="fas fa-file-contract"></i>
+                <span>Terms &amp; Conditions</span>
+            </a>
+        </li>
+        <li class="sidebar-category {{ request()->routeIs('legal.privacy') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+            <a href="{{ route('legal.privacy') }}" class="{{ request()->routeIs('legal.privacy') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
+                <i class="fas fa-user-shield"></i>
+                <span>Privacy Policy</span>
+            </a>
+        </li>
+        <li class="sidebar-category {{ request()->routeIs('legal.refund') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+            <a href="{{ route('legal.refund') }}" class="{{ request()->routeIs('legal.refund') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
+                <i class="fas fa-ban"></i>
+                <span>Refund &amp; Cancellation Policy</span>
+            </a>
+        </li>
+    </ul>
+
     @php
         $sidebarHelpline = helpline_settings();
         $sidebarHelplineActive = (bool) ($sidebarHelpline['is_active'] ?? true);

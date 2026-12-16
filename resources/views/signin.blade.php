@@ -733,6 +733,15 @@
                             </div> -->
                         </form>
 
+                        <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="font-size: 12px; color: #64748b;">
+                            <a href="{{ route('legal.refund') }}" target="_blank" style="color: #64748b; text-decoration: none;">No Refund &amp; Cancellation Policy</a>
+                            <div class="d-flex gap-2">
+                                <a href="{{ route('legal.terms') }}" target="_blank" style="color: #64748b; text-decoration: none;">Terms &amp; Conditions</a>
+                                <span>|</span>
+                                <a href="{{ route('legal.privacy') }}" target="_blank" style="color: #64748b; text-decoration: none;">Privacy Policy</a>
+                            </div>
+                        </div>
+
                         @php
                             $loginHelpline = helpline_settings();
                             $loginPhoneHref = str_starts_with((string) ($loginHelpline['phone_href'] ?? ''), 'tel:')
