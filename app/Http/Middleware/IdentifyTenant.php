@@ -185,7 +185,7 @@ class IdentifyTenant
         $centralHost = static::isCentralHost($request->getHost());
 
         // For public login, logout, face login, attendance, sync, and digital menu (QR) endpoints
-        if ($request->is('/') || $request->is('login') || $request->is('logout') || $request->is('auth/*') || $request->is('face-login*') || $request->is('api/face-login-data') || $request->is('iclock/*') || $request->is('attendance/biometric*') || $request->is('face-photo/*') || $request->is('api/v1/sync*') || $request->is('api/sync*') || $request->is('m') || $request->is('m/*')) {
+        if ($request->is('/') || $request->is('login') || $request->is('logout') || $request->is('auth/*') || $request->is('face-login*') || $request->is('api/face-login-data') || $request->is('iclock/*') || $request->is('attendance/biometric*') || $request->is('face-photo/*') || $request->is('api/v1/sync*') || $request->is('api/sync*') || $request->is('m') || $request->is('m/*') || $request->is('terms-and-conditions') || $request->is('privacy-policy') || $request->is('refund-cancellation-policy')) {
             // Digital menu on central host: /m/{tenantId}/{token} — activate tenant DB for guests (no login)
             if ($request->is('m/*')) {
                 $segments = $request->segments(); // [m, tenantId, token]

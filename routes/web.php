@@ -649,3 +649,97 @@ Route::middleware(['auth:web', 'permission'])->group(function () {
     });
     Route::get('/payrollview', [ApiPayrollController::class, 'display'])->name('payroll.list');
 });
+
+// Legal & Policy Pages (fetched from admin-products)
+$sanitizeLegalHtml = function (?string $html): ?string {
+    if ($html === null || trim($html) === '') {
+        return null;
+    }
+
+    if (preg_match('/<body[^>]*>(.*)<\/body>/is', $html, $matches)) {
+        $html = $matches[1];
+    }
+
+    $html = preg_replace('/<script\b[^>]*>.*?<\/script>/is', '', $html);
+
+    $trimmed = trim((string) $html);
+    return $trimmed !== '' ? $trimmed : null;
+};
+
+$fetchLegalPolicy = function (string $key) use ($sanitizeLegalHtml) {
+    // 1. Direct query on central admin_erp DB if accessible
+    try {
+        $adminService = app(\App\Services\AdminProductService::class);
+        if ($adminService->isAdminDbConnected()) {
+            $value = \Illuminate\Support\Facades\DB::connection('admin_erp')
+                ->table('settings')
+                ->where('key', $key)
+                ->value('value');
+            if (!empty($value)) {
+                return $sanitizeLegalHtml($value);
+            }
+        }
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Legal policy admin_erp DB fetch failed', [
+            'key'   => $key,
+            'error' => $e->getMessage(),
+        ]);
+    }
+
+    // 2. HTTP API lookup against admin_products
+    $baseUrl = rtrim(
+        env('ADMIN_PRODUCTS_API_URL', env('ADMIN_PRODUCTS_URL', 'https://admin-products.fableadtech.com/services/public/api')),
+        '/'
+    );
+    if (!str_ends_with($baseUrl, '/api')) {
+        $baseUrl .= '/services/public/api';
+    }
+    try {
+        $res = \Illuminate\Support\Facades\Http::timeout(5)->acceptJson()->get($baseUrl . '/legal-policies');
+        if ($res->successful()) {
+            $data = $res->json('data') ?? $res->json();
+            if (!empty($data[$key])) {
+                return $sanitizeLegalHtml($data[$key]);
+            }
+        } else {
+            \Illuminate\Support\Facades\Log::error('Legal policy HTTP fetch failed', [
+                'key'    => $key,
+                'url'    => $baseUrl . '/legal-policies',
+                'status' => $res->status(),
+                'body'   => $res->body(),
+            ]);
+        }
+    } catch (\Throwable $e) {
+        \Illuminate\Support\Facades\Log::error('Legal policy HTTP exception', [
+            'key'   => $key,
+            'url'   => $baseUrl . '/legal-policies',
+            'error' => $e->getMessage(),
+        ]);
+    }
+
+    return $sanitizeLegalHtml(\App\Models\Setting::first()?->{$key});
+};
+
+Route::get('/terms-and-conditions', function () use ($fetchLegalPolicy) {
+    $view = auth()->check() ? 'legal.policy' : 'legal.public_policy';
+    return view($view, [
+        'title'   => 'Terms & Conditions',
+        'content' => $fetchLegalPolicy('terms_and_conditions'),
+    ]);
+})->name('legal.terms');
+
+Route::get('/privacy-policy', function () use ($fetchLegalPolicy) {
+    $view = auth()->check() ? 'legal.policy' : 'legal.public_policy';
+    return view($view, [
+        'title'   => 'Privacy Policy',
+        'content' => $fetchLegalPolicy('privacy_policy'),
+    ]);
+})->name('legal.privacy');
+
+Route::get('/refund-cancellation-policy', function () use ($fetchLegalPolicy) {
+    $view = auth()->check() ? 'legal.policy' : 'legal.public_policy';
+    return view($view, [
+        'title'   => 'No Refund & Cancellation Policy',
+        'content' => $fetchLegalPolicy('refund_cancellation_policy'),
+    ]);
+})->name('legal.refund');
