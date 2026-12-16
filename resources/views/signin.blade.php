@@ -734,11 +734,11 @@
                         </form>
 
                         <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap gap-2" style="font-size: 12px; color: #64748b;">
-                            <a href="{{ route('legal.refund') }}" target="_blank" style="color: #64748b; text-decoration: none;">No Refund &amp; Cancellation Policy</a>
+                            <a href="{{ route('legal.refund') }}" class="legal-policy-modal-link" data-policy-title="No Refund &amp; Cancellation Policy" style="color: #64748b; text-decoration: none;">No Refund &amp; Cancellation Policy</a>
                             <div class="d-flex gap-2">
-                                <a href="{{ route('legal.terms') }}" target="_blank" style="color: #64748b; text-decoration: none;">Terms &amp; Conditions</a>
+                                <a href="{{ route('legal.terms') }}" class="legal-policy-modal-link" data-policy-title="Terms &amp; Conditions" style="color: #64748b; text-decoration: none;">Terms &amp; Conditions</a>
                                 <span>|</span>
-                                <a href="{{ route('legal.privacy') }}" target="_blank" style="color: #64748b; text-decoration: none;">Privacy Policy</a>
+                                <a href="{{ route('legal.privacy') }}" class="legal-policy-modal-link" data-policy-title="Privacy Policy" style="color: #64748b; text-decoration: none;">Privacy Policy</a>
                             </div>
                         </div>
 
@@ -1424,6 +1424,58 @@
             $('#expiredModalRenewBtn').on('click', function (e) {
                 e.preventDefault();
                 startExpiredRenewalPayment(false);
+            });
+        })();
+    </script>
+
+    <!-- Legal Policy Modal -->
+    <div class="modal fade" id="legalPolicyModal" tabindex="-1" aria-labelledby="legalPolicyModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0" style="border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.2);">
+                <div class="modal-header border-bottom" style="padding: 16px 24px;">
+                    <h5 class="modal-title fw-bold" id="legalPolicyModalLabel" style="color: #1e293b;">Policy</h5>
+                    <button type="button" data-bs-dismiss="modal" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; border: none; outline: none; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a';" onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b';">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body" id="legalPolicyModalBody" style="padding: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+                    <div class="text-center py-4 text-muted">Loading...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            document.querySelectorAll('.legal-policy-modal-link').forEach(function (link) {
+                link.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var url = this.getAttribute('href');
+                    var title = this.getAttribute('data-policy-title') || this.textContent.trim();
+                    var titleEl = document.getElementById('legalPolicyModalLabel');
+                    var bodyEl = document.getElementById('legalPolicyModalBody');
+                    var modalEl = document.getElementById('legalPolicyModal');
+
+                    titleEl.textContent = title;
+                    bodyEl.innerHTML = '<div class="text-center py-4 text-muted"><div class="spinner-border spinner-border-sm me-2" role="status"></div>Loading...</div>';
+
+                    var modal = bootstrap.Modal.getOrCreateInstance(modalEl);
+                    modal.show();
+
+                    fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                        .then(function (res) {
+                            if (!res.ok) throw new Error('Failed to load');
+                            return res.text();
+                        })
+                        .then(function (html) {
+                            var doc = new DOMParser().parseFromString(html, 'text/html');
+                            var card = doc.querySelector('.policy-card');
+                            bodyEl.innerHTML = card ? card.innerHTML : '<p class="text-muted mb-0">No content available yet.</p>';
+                        })
+                        .catch(function () {
+                            bodyEl.innerHTML = '<p class="text-danger mb-0">Unable to load policy content. Please try again.</p>';
+                        });
+                });
             });
         })();
     </script>
