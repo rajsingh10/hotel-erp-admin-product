@@ -1488,7 +1488,7 @@
     <div class="modal fade" id="legalPolicyModal" tabindex="-1" aria-labelledby="legalPolicyModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
             <div class="modal-content border-0" style="border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); max-height: 75vh;">
-                <div class="modal-header border-bottom" style="padding: 16px 20px;">
+                <div class="modal-header border-bottom" style="padding: 16px 20px; display: flex; align-items: center; justify-content: space-between;">
                     <div class="d-flex align-items-center gap-3">
                         <div style="width: 38px; height: 38px; border-radius: 10px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
                             <i class="fas fa-shield-alt"></i>
@@ -1498,7 +1498,7 @@
                             <div style="font-size: 12px; color: #64748b;">Fablead Developers Technolab</div>
                         </div>
                     </div>
-                    <button type="button" data-bs-dismiss="modal" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; border: none; outline: none; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a';" onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b';">
+                    <button type="button" class="ms-auto" data-bs-dismiss="modal" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; border: none; outline: none; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; cursor: pointer; transition: all 0.2s ease; flex-shrink: 0;" onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a';" onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b';">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
