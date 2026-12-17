@@ -667,14 +667,16 @@ $sanitizeLegalHtml = function (?string $html): ?string {
 };
 
 $fetchLegalPolicy = function (string $key) use ($sanitizeLegalHtml) {
-    // 1. Direct query on central admin_erp DB if accessible
+    $productId = (int) env('ADMIN_PRODUCT_ID', 1);
+
+    // 1. Direct query on central admin_erp DB (legal_policies table product_id wise) if accessible
     try {
         $adminService = app(\App\Services\AdminProductService::class);
         if ($adminService->isAdminDbConnected()) {
             $value = \Illuminate\Support\Facades\DB::connection('admin_erp')
-                ->table('settings')
-                ->where('key', $key)
-                ->value('value');
+                ->table('legal_policies')
+                ->where('product_id', $productId)
+                ->value($key);
             if (!empty($value)) {
                 return $sanitizeLegalHtml($value);
             }
@@ -695,7 +697,9 @@ $fetchLegalPolicy = function (string $key) use ($sanitizeLegalHtml) {
         $baseUrl .= '/services/public/api';
     }
     try {
-        $res = \Illuminate\Support\Facades\Http::timeout(5)->acceptJson()->get($baseUrl . '/legal-policies');
+        $res = \Illuminate\Support\Facades\Http::timeout(5)->acceptJson()->get($baseUrl . '/legal-policies', [
+            'product_id' => $productId,
+        ]);
         if ($res->successful()) {
             $data = $res->json('data') ?? $res->json();
             if (!empty($data[$key])) {
