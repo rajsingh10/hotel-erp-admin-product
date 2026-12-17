@@ -1429,16 +1429,80 @@
     </script>
 
     <!-- Legal Policy Modal -->
+    <style>
+        #legalPolicyModalBody > h1:first-child,
+        #legalPolicyModalBody > h2:first-child,
+        #legalPolicyModalBody > h3:first-child,
+        #legalPolicyModalBody > h4:first-child {
+            display: none;
+        }
+        #legalPolicyModalBody > p:first-of-type {
+            color: #475569;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+        #legalPolicyModalBody p {
+            margin-bottom: 6px;
+        }
+        #legalPolicyModalBody ol {
+            list-style: none;
+            padding-left: 0;
+            margin: 0 0 10px 0;
+            counter-reset: modal-policy-item;
+        }
+        #legalPolicyModalBody ol > li {
+            counter-increment: modal-policy-item;
+            position: relative;
+            background: #fafafa;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 8px 12px 8px 40px;
+            margin-bottom: 6px;
+            color: #475569;
+            font-size: 13px;
+            line-height: 1.45;
+        }
+        #legalPolicyModalBody ol > li::before {
+            content: counter(modal-policy-item);
+            position: absolute;
+            left: 10px;
+            top: 8px;
+            width: 22px;
+            height: 22px;
+            border-radius: 6px;
+            background: #fff7ed;
+            color: #ea580c;
+            font-weight: 700;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        #legalPolicyModalBody ol > li strong {
+            color: #0f172a;
+            display: block;
+            margin-bottom: 2px;
+            font-size: 13.5px;
+        }
+    </style>
     <div class="modal fade" id="legalPolicyModal" tabindex="-1" aria-labelledby="legalPolicyModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
-            <div class="modal-content border-0" style="border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.2);">
-                <div class="modal-header border-bottom" style="padding: 16px 24px;">
-                    <h5 class="modal-title fw-bold" id="legalPolicyModalLabel" style="color: #1e293b;">Policy</h5>
+            <div class="modal-content border-0" style="border-radius: 16px; box-shadow: 0 20px 50px rgba(0,0,0,0.2); max-height: 75vh;">
+                <div class="modal-header border-bottom" style="padding: 16px 20px;">
+                    <div class="d-flex align-items-center gap-3">
+                        <div style="width: 38px; height: 38px; border-radius: 10px; background: #fff7ed; color: #ea580c; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        <div>
+                            <h5 class="modal-title fw-bold mb-0" id="legalPolicyModalLabel" style="color: #0f172a; font-size: 16px;">Policy</h5>
+                            <div style="font-size: 12px; color: #64748b;">Fablead Developers Technolab</div>
+                        </div>
+                    </div>
                     <button type="button" data-bs-dismiss="modal" aria-label="Close" style="width: 32px; height: 32px; border-radius: 50%; background: #f1f5f9; border: none; outline: none; display: flex; align-items: center; justify-content: center; color: #64748b; font-size: 14px; cursor: pointer; transition: all 0.2s ease;" onmouseover="this.style.background='#e2e8f0'; this.style.color='#0f172a';" onmouseout="this.style.background='#f1f5f9'; this.style.color='#64748b';">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
-                <div class="modal-body" id="legalPolicyModalBody" style="padding: 24px; color: #334155; font-size: 14px; line-height: 1.6;">
+                <div class="modal-body" id="legalPolicyModalBody" style="padding: 14px 18px; color: #334155; font-size: 13px; line-height: 1.5;">
                     <div class="text-center py-4 text-muted">Loading...</div>
                 </div>
             </div>
