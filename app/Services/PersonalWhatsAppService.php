@@ -321,6 +321,12 @@ class PersonalWhatsAppService
             '{Customer_Name}' => (string) ($vars['customer_name'] ?? ''),
         ];
 
+        foreach ($vars as $key => $val) {
+            if (is_string($key) && str_starts_with($key, '{') && str_ends_with($key, '}')) {
+                $map[$key] = (string) $val;
+            }
+        }
+
         return strtr($template, $map);
     }
 
@@ -631,7 +637,7 @@ class PersonalWhatsAppService
         $setting = Setting::where('branch_id', $branchId)->first() ?? Setting::first();
         $firmName = (string) ($setting->name ?? config('app.name', 'Fablead ERP'));
 
-        $tableLabel = (string) ($reservation->table->table_no ?? $reservation->table->name ?? $reservation->table_id ?? '-');
+        $tableLabel = (string) ($reservation->table->table_name ?? $reservation->table->table_no ?? $reservation->table->name ?? $reservation->table_id ?? '-');
         $dateLabel = $reservation->reservation_date
             ? \Carbon\Carbon::parse($reservation->reservation_date)->format('d M Y')
             : '';
