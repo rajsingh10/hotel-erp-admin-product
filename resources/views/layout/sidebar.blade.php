@@ -262,6 +262,20 @@
         color: #0ea5e9 !important;
     }
 
+    /* Legal policy links: no hover background change */
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a,
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a:hover,
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a.active {
+        background-color: transparent !important;
+        background: transparent !important;
+        color: #1b2850 !important;
+    }
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a i,
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a:hover i,
+    #sidebar-menu .sidebar-nav-list > li.sidebar-legal-item > a.active i {
+        color: #1b2850 !important;
+    }
+
     /* Prevent span and arrow from turning white on hover */
     #sidebar-menu .sidebar-nav-list > li:not(:first-child) > a:hover span,
     #sidebar-menu .sidebar-nav-list > li:not(:first-child) > a:hover .menu-arrow,
@@ -1276,19 +1290,19 @@
                     </li>
                     @endif
                 @endif
-                <li class="sidebar-category {{ request()->routeIs('legal.terms') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+                <li class="sidebar-category sidebar-legal-item {{ request()->routeIs('legal.terms') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
                     <a href="{{ route('legal.terms') }}" class="{{ request()->routeIs('legal.terms') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
                         <i class="fas fa-file-contract"></i>
                         <span>Terms &amp; Conditions</span>
                     </a>
                 </li>
-                <li class="sidebar-category {{ request()->routeIs('legal.privacy') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+                <li class="sidebar-category sidebar-legal-item {{ request()->routeIs('legal.privacy') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
                     <a href="{{ route('legal.privacy') }}" class="{{ request()->routeIs('legal.privacy') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
                         <i class="fas fa-user-shield"></i>
                         <span>Privacy Policy</span>
                     </a>
                 </li>
-                <li class="sidebar-category {{ request()->routeIs('legal.refund') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
+                <li class="sidebar-category sidebar-legal-item {{ request()->routeIs('legal.refund') ? 'active' : '' }}" style="background: #f3f6f9; border-radius: 10px; margin-bottom: 6px;">
                     <a href="{{ route('legal.refund') }}" class="{{ request()->routeIs('legal.refund') ? 'active' : '' }}" style="display: flex; align-items: center; gap: 10px; padding: 10px 14px; color: #1b2850; font-weight: 600; text-decoration: none;">
                         <i class="fas fa-ban"></i>
                         <span>Refund &amp; Cancellation Policy</span>
