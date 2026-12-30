@@ -129,6 +129,13 @@
                             🔌 POS Integration
                         </button>
                     </li>
+                    @if(Route::has('setting.facebookappconfiguration'))
+                    <li class="nav-item" role="presentation">
+                        <a class="nav-link" id="whatsapp-config-tab" href="{{ route('setting.facebookappconfiguration') }}">
+                            💬 WhatsApp Configuration
+                        </a>
+                    </li>
+                    @endif
                 </ul>
 
                 <!-- Tab Content -->
