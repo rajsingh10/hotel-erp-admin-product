@@ -1281,12 +1281,12 @@
                     id: $("#configId").val(),
                     branch_id: branchId || null,
                     selectedSubAdminId: branchId || '',
-                    facebook_app_id: $("#facebook_app_id").val(),
-                    facebook_app_secret: $("#facebook_app_secret").val(),
-                    phone_number_id: $("#phone_number_id").val(),
-                    whatsapp_business_account_id: $("#whatsapp_business_account_id").val(),
-                    access_token: $("#access_token").val(),
-                    webhook_url: $("#webhook_url").val(),
+                    facebook_app_id: ($("#facebook_app_id").val() || '').trim(),
+                    facebook_app_secret: ($("#facebook_app_secret").val() || '').trim(),
+                    phone_number_id: ($("#phone_number_id").val() || '').trim(),
+                    whatsapp_business_account_id: ($("#whatsapp_business_account_id").val() || '').trim(),
+                    access_token: ($("#access_token").val() || '').trim(),
+                    webhook_url: ($("#webhook_url").val() || '').trim(),
                     _token: "{{ csrf_token() }}"
                 };
 
@@ -1355,8 +1355,8 @@
             // Load message templates
             function loadMessageTemplates() {
                 const branchId = getCurrentBranchId();
-                const whatsapp_business_account_id = $("#whatsapp_business_account_id").val();
-                const access_token = $("#access_token").val();
+                const whatsapp_business_account_id = ($("#whatsapp_business_account_id").val() || '').trim();
+                const access_token = ($("#access_token").val() || '').trim();
 
                 // Check if configuration exists
                 if (!whatsapp_business_account_id || !access_token) {
@@ -1410,6 +1410,7 @@
                                 '<a href="#configuration" class="alert-link" onclick="$(\'#configuration-tab\').click();">Go to Configuration</a>' +
                                 '</div>'
                             ).show();
+                            loadStoredTemplates(branchId);
                         } else {
                             // If WhatsApp API fails, try to load stored templates from DB
                             loadStoredTemplates(branchId);
