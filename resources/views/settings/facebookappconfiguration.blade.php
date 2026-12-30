@@ -1301,6 +1301,10 @@
                         }
                     },
                     error: function(xhr) {
+                        if (xhr.status === 401) {
+                            Swal.fire("Session Expired", "Your login session has expired. Please refresh the page and log in again.", "warning");
+                            return;
+                        }
                         Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Could not save message.", "error");
                     }
                 });
@@ -1341,6 +1345,10 @@
                         }
                     },
                     error: function(xhr) {
+                        if (xhr.status === 401) {
+                            Swal.fire("Session Expired", "Your login session has expired. Please refresh the page and log in again.", "warning");
+                            return;
+                        }
                         Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Could not save message.", "error");
                     }
                 });

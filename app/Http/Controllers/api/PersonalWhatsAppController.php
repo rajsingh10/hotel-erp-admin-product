@@ -45,6 +45,10 @@ class PersonalWhatsAppController extends Controller
             'followup_message_template' => 'nullable|string|max:4000',
             'meeting_message_enabled' => 'nullable',
             'meeting_message_template' => 'nullable|string|max:4000',
+            'delivery_message_enabled' => 'nullable',
+            'delivery_message_template' => 'nullable|string|max:4000',
+            'reservation_message_enabled' => 'nullable',
+            'reservation_message_template' => 'nullable|string|max:4000',
         ]);
 
         if ($validator->fails()) {
