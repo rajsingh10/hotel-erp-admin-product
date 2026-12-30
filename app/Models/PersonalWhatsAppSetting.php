@@ -28,6 +28,8 @@ class PersonalWhatsAppSetting extends Model
 
     public const DEFAULT_RESERVATION_TEMPLATE = "Greetings from {Firm_Name}\nHello {Customer_Name}, your table reservation is {Reservation_Status}.\n\nTable: {Table_No}\nDate: {Reservation_Date}\nTime: {Reservation_Time}\nGuests: {Guests}\n\nThank you!\n{Firm_Name}";
 
+
+    
     protected $fillable = [
         'branch_id',
         'send_method',

@@ -69,6 +69,8 @@ class ProductsDeliveryController extends Controller
         return view('sales.products-delivery', compact('orders', 'staffList'));
     }
 
+    
+
     public function updateStatus(Request $request, $id)
     {
         $request->validate([

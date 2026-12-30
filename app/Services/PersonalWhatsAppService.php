@@ -31,6 +31,9 @@ class PersonalWhatsAppService
         );
     }
 
+
+    
+
     public static function isPersonalSelected(int $branchId): bool
     {
         PersonalWhatsAppSetting::ensureTable();

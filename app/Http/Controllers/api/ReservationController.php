@@ -42,6 +42,10 @@ class ReservationController extends Controller
         return $userId ? (int) $userId : null;
     }
 
+
+
+    
+
     // ── Store (create reservation) ────────────────────────────────────────────
 
     public function store(Request $request)

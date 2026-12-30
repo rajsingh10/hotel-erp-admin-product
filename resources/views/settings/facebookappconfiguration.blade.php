@@ -55,6 +55,9 @@
                 padding: 12px;
             }
 
+
+
+            
             /* Templates header - stack on mobile */
             .d-flex.align-items-center.justify-content-between.mb-3.mt-3 {
                 flex-direction: column;
