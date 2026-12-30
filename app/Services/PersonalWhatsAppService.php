@@ -31,6 +31,9 @@ class PersonalWhatsAppService
         );
     }
 
+
+    
+
     public static function isPersonalSelected(int $branchId): bool
     {
         PersonalWhatsAppSetting::ensureTable();
@@ -58,6 +61,10 @@ class PersonalWhatsAppService
             'followup_message_template' => $row->followup_message_template ?: PersonalWhatsAppSetting::DEFAULT_FOLLOWUP_TEMPLATE,
             'meeting_message_enabled' => (bool) ($row->meeting_message_enabled ?? true),
             'meeting_message_template' => $row->meeting_message_template ?: PersonalWhatsAppSetting::DEFAULT_MEETING_TEMPLATE,
+            'delivery_message_enabled' => (bool) ($row->delivery_message_enabled ?? true),
+            'delivery_message_template' => $row->delivery_message_template ?: PersonalWhatsAppSetting::DEFAULT_DELIVERY_TEMPLATE,
+            'reservation_message_enabled' => (bool) ($row->reservation_message_enabled ?? true),
+            'reservation_message_template' => $row->reservation_message_template ?: PersonalWhatsAppSetting::DEFAULT_RESERVATION_TEMPLATE,
             'connected' => (bool) ($live['connected'] ?? false),
             'state' => $live['state'] ?? 'notAuthorized',
             'bridge_online' => (bool) ($live['bridge_online'] ?? false),
@@ -554,5 +561,93 @@ class PersonalWhatsAppService
             ]);
             return ['sent' => false, 'reason' => $e->getMessage()];
         }
+    }
+
+    /**
+     * Send a delivery status update via Personal WhatsApp when enabled.
+     */
+    public static function sendDeliveryStatusMessage(int $branchId, \App\Models\Order $order): array
+    {
+        $row = self::forBranch($branchId);
+        if (! $row->isPersonalSelected()) {
+            return ['sent' => false, 'reason' => 'not_personal_mode'];
+        }
+        if ($row->delivery_message_enabled === false) {
+            return ['sent' => false, 'reason' => 'delivery_message_disabled'];
+        }
+
+        $order->loadMissing('user');
+        $customer = $order->user;
+        $phone = (string) ($customer->phone ?? $order->customer_phone ?? '');
+        if ($phone === '') {
+            return ['sent' => false, 'reason' => 'missing_phone'];
+        }
+
+        $setting = Setting::where('branch_id', $branchId)->first() ?? Setting::first();
+        $firmName = (string) ($setting->name ?? config('app.name', 'Fablead ERP'));
+        $currency = (string) ($setting->currency_symbol ?? '₹');
+
+        $statusLabels = [
+            'pending' => 'Pending',
+            'delivered' => 'Delivered',
+            'partially_delivered' => 'Partially Delivered',
+            'cancelled' => 'Cancelled',
+        ];
+        $rawStatus = strtolower((string) ($order->delivery_status ?? 'pending'));
+        $statusLabel = $statusLabels[$rawStatus] ?? ucfirst(str_replace('_', ' ', $rawStatus));
+
+        $vars = [
+            '{Firm_Name}' => $firmName,
+            '{Customer_Name}' => (string) ($customer->name ?? $order->customer_name ?? 'Customer'),
+            '{Order_No}' => (string) ($order->order_number ?? $order->id),
+            '{Delivery_Status}' => $statusLabel,
+            '{Invoice_Amount}' => $currency . number_format((float) ($order->total_amount ?? 0), 2),
+        ];
+
+        $template = $row->delivery_message_template ?: PersonalWhatsAppSetting::DEFAULT_DELIVERY_TEMPLATE;
+
+        return self::sendPersonalTextMessage($branchId, $phone, self::fillTemplate($template, $vars));
+    }
+
+    /**
+     * Send a table reservation update via Personal WhatsApp when enabled.
+     */
+    public static function sendReservationMessage(int $branchId, \App\Models\TableReservation $reservation): array
+    {
+        $row = self::forBranch($branchId);
+        if (! $row->isPersonalSelected()) {
+            return ['sent' => false, 'reason' => 'not_personal_mode'];
+        }
+        if ($row->reservation_message_enabled === false) {
+            return ['sent' => false, 'reason' => 'reservation_message_disabled'];
+        }
+
+        $phone = (string) ($reservation->customer_phone ?? '');
+        if ($phone === '') {
+            return ['sent' => false, 'reason' => 'missing_phone'];
+        }
+
+        $reservation->loadMissing('table');
+        $setting = Setting::where('branch_id', $branchId)->first() ?? Setting::first();
+        $firmName = (string) ($setting->name ?? config('app.name', 'Fablead ERP'));
+
+        $tableLabel = (string) ($reservation->table->table_no ?? $reservation->table->name ?? $reservation->table_id ?? '-');
+        $dateLabel = $reservation->reservation_date
+            ? \Carbon\Carbon::parse($reservation->reservation_date)->format('d M Y')
+            : '';
+
+        $vars = [
+            '{Firm_Name}' => $firmName,
+            '{Customer_Name}' => (string) ($reservation->customer_name ?? 'Guest'),
+            '{Table_No}' => $tableLabel,
+            '{Reservation_Date}' => $dateLabel,
+            '{Reservation_Time}' => (string) ($reservation->reservation_time ?? ''),
+            '{Guests}' => (string) ($reservation->guests ?? 1),
+            '{Reservation_Status}' => ucfirst((string) ($reservation->status ?? 'pending')),
+        ];
+
+        $template = $row->reservation_message_template ?: PersonalWhatsAppSetting::DEFAULT_RESERVATION_TEMPLATE;
+
+        return self::sendPersonalTextMessage($branchId, $phone, self::fillTemplate($template, $vars));
     }
 }

@@ -24,6 +24,12 @@ class PersonalWhatsAppSetting extends Model
 
     public const DEFAULT_MEETING_TEMPLATE = "Hello {Staff_Name},\nA new meeting has been scheduled:\nTitle: {Title}\nDate/Time: {Meeting_Date}\nLocation: {Location}\n- {Firm_Name}";
 
+    public const DEFAULT_DELIVERY_TEMPLATE = "Greetings from {Firm_Name}\nHello {Customer_Name}, your order #{Order_No} delivery status is now: {Delivery_Status}.\n\nOrder Amount: {Invoice_Amount}\nThanks for ordering with us!\nRegards,\n{Firm_Name}";
+
+    public const DEFAULT_RESERVATION_TEMPLATE = "Greetings from {Firm_Name}\nHello {Customer_Name}, your table reservation is {Reservation_Status}.\n\nTable: {Table_No}\nDate: {Reservation_Date}\nTime: {Reservation_Time}\nGuests: {Guests}\n\nThank you!\n{Firm_Name}";
+
+
+    
     protected $fillable = [
         'branch_id',
         'send_method',
@@ -42,6 +48,10 @@ class PersonalWhatsAppSetting extends Model
         'followup_message_template',
         'meeting_message_enabled',
         'meeting_message_template',
+        'delivery_message_enabled',
+        'delivery_message_template',
+        'reservation_message_enabled',
+        'reservation_message_template',
         'daily_sent_count',
         'daily_sent_date',
     ];
@@ -57,6 +67,8 @@ class PersonalWhatsAppSetting extends Model
         'lead_message_enabled' => 'boolean',
         'followup_message_enabled' => 'boolean',
         'meeting_message_enabled' => 'boolean',
+        'delivery_message_enabled' => 'boolean',
+        'reservation_message_enabled' => 'boolean',
         'daily_sent_count' => 'integer',
     ];
 
@@ -87,6 +99,10 @@ class PersonalWhatsAppSetting extends Model
                 $table->text('followup_message_template')->nullable();
                 $table->boolean('meeting_message_enabled')->default(true);
                 $table->text('meeting_message_template')->nullable();
+                $table->boolean('delivery_message_enabled')->default(true);
+                $table->text('delivery_message_template')->nullable();
+                $table->boolean('reservation_message_enabled')->default(true);
+                $table->text('reservation_message_template')->nullable();
                 $table->unsignedInteger('daily_sent_count')->default(0);
                 $table->date('daily_sent_date')->nullable();
                 $table->timestamps();
@@ -110,6 +126,18 @@ class PersonalWhatsAppSetting extends Model
             if (! Schema::hasColumn('personal_whatsapp_settings', 'daily_sent_date')) {
                 Schema::table('personal_whatsapp_settings', function (Blueprint $table) {
                     $table->date('daily_sent_date')->nullable();
+                });
+            }
+            if (! Schema::hasColumn('personal_whatsapp_settings', 'delivery_message_enabled')) {
+                Schema::table('personal_whatsapp_settings', function (Blueprint $table) {
+                    $table->boolean('delivery_message_enabled')->default(true);
+                    $table->text('delivery_message_template')->nullable();
+                });
+            }
+            if (! Schema::hasColumn('personal_whatsapp_settings', 'reservation_message_enabled')) {
+                Schema::table('personal_whatsapp_settings', function (Blueprint $table) {
+                    $table->boolean('reservation_message_enabled')->default(true);
+                    $table->text('reservation_message_template')->nullable();
                 });
             }
         } catch (\Throwable $e) {

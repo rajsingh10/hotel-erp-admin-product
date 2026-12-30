@@ -110,6 +110,18 @@ class PersonalWhatsAppController extends Controller
         if ($request->exists('meeting_message_template')) {
             $row->meeting_message_template = (string) $request->meeting_message_template;
         }
+        if ($request->exists('delivery_message_enabled')) {
+            $row->delivery_message_enabled = $this->toBool($request->delivery_message_enabled);
+        }
+        if ($request->exists('delivery_message_template')) {
+            $row->delivery_message_template = (string) $request->delivery_message_template;
+        }
+        if ($request->exists('reservation_message_enabled')) {
+            $row->reservation_message_enabled = $this->toBool($request->reservation_message_enabled);
+        }
+        if ($request->exists('reservation_message_template')) {
+            $row->reservation_message_template = (string) $request->reservation_message_template;
+        }
         $row->save();
 
         $live = PersonalWhatsAppService::liveStatus($row);
