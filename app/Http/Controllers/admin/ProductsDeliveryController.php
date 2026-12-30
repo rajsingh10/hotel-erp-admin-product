@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\PersonalWhatsAppService;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Log;
 
 class ProductsDeliveryController extends Controller
 {
@@ -76,6 +78,18 @@ class ProductsDeliveryController extends Controller
         $order = Order::findOrFail($id);
         $order->delivery_status = $request->status;
         $order->save();
+
+        try {
+            $branchId = (int) ($order->branch_id ?: (Auth::user()?->branch_id ?: Auth::id()));
+            if ($branchId > 0) {
+                PersonalWhatsAppService::sendDeliveryStatusMessage($branchId, $order);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Delivery status Personal WhatsApp failed', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
 
         return response()->json(['success' => true, 'message' => 'Delivery status updated successfully!']);
     }

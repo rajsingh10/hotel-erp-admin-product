@@ -757,6 +757,44 @@
                                     <label class="form-check-label" for="personal_attach_pdf">Attach sale bill PDF</label>
                                 </div>
                                 <button type="button" class="btn btn-submit mt-3" id="btn-save-personal-template">Save Message</button>
+
+                                <hr class="my-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="fw-semibold mb-0">Products Delivery Status Message</label>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="delivery_message_enabled" checked>
+                                        <label class="form-check-label" for="delivery_message_enabled">Enabled</label>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="wa-var-chip" data-target="deliveryMessageTemplate" data-var="{Firm_Name}">{Firm_Name}</span>
+                                    <span class="wa-var-chip" data-target="deliveryMessageTemplate" data-var="{Customer_Name}">{Customer_Name}</span>
+                                    <span class="wa-var-chip" data-target="deliveryMessageTemplate" data-var="{Order_No}">{Order_No}</span>
+                                    <span class="wa-var-chip" data-target="deliveryMessageTemplate" data-var="{Delivery_Status}">{Delivery_Status}</span>
+                                    <span class="wa-var-chip" data-target="deliveryMessageTemplate" data-var="{Invoice_Amount}">{Invoice_Amount}</span>
+                                </div>
+                                <textarea id="deliveryMessageTemplate" class="form-control" rows="4"></textarea>
+                                <button type="button" class="btn btn-submit mt-2" id="btn-save-delivery-template">Save Delivery Message</button>
+
+                                <hr class="my-4">
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <label class="fw-semibold mb-0">Table Reservation Message</label>
+                                    <div class="form-check form-switch mb-0">
+                                        <input class="form-check-input" type="checkbox" id="reservation_message_enabled" checked>
+                                        <label class="form-check-label" for="reservation_message_enabled">Enabled</label>
+                                    </div>
+                                </div>
+                                <div class="mb-2">
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Firm_Name}">{Firm_Name}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Customer_Name}">{Customer_Name}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Table_No}">{Table_No}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Reservation_Date}">{Reservation_Date}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Reservation_Time}">{Reservation_Time}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Guests}">{Guests}</span>
+                                    <span class="wa-var-chip" data-target="reservationMessageTemplate" data-var="{Reservation_Status}">{Reservation_Status}</span>
+                                </div>
+                                <textarea id="reservationMessageTemplate" class="form-control" rows="5"></textarea>
+                                <button type="button" class="btn btn-submit mt-2" id="btn-save-reservation-template">Save Reservation Message</button>
                             </div>
                         </div>
                     </div>
@@ -1011,6 +1049,14 @@
                 if (data.message_template) {
                     $("#personalMessageTemplate").val(data.message_template);
                 }
+                $("#delivery_message_enabled").prop('checked', data.delivery_message_enabled !== false);
+                if (data.delivery_message_template) {
+                    $("#deliveryMessageTemplate").val(data.delivery_message_template);
+                }
+                $("#reservation_message_enabled").prop('checked', data.reservation_message_enabled !== false);
+                if (data.reservation_message_template) {
+                    $("#reservationMessageTemplate").val(data.reservation_message_template);
+                }
                 $("#personal_send_to_party").prop('checked', data.send_to_party !== false);
                 $("#personal_copy_to_self").prop('checked', !!data.copy_to_self);
                 $("#personal_attach_pdf").prop('checked', data.attach_pdf !== false);
@@ -1259,7 +1305,8 @@
 
             $(document).on("click", ".wa-var-chip", function() {
                 const token = $(this).data("var");
-                const area = document.getElementById("personalMessageTemplate");
+                const targetId = $(this).data("target") || "personalMessageTemplate";
+                const area = document.getElementById(targetId);
                 if (!area) return;
                 const start = area.selectionStart || 0;
                 const end = area.selectionEnd || 0;
@@ -1267,6 +1314,47 @@
                 area.value = value.slice(0, start) + token + value.slice(end);
                 area.focus();
                 area.selectionStart = area.selectionEnd = start + String(token).length;
+            });
+
+            function savePersonalTemplateSection(payload, successMsg) {
+                $.ajax({
+                    url: "/api/personal-whatsapp",
+                    type: "POST",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    data: Object.assign({
+                        selectedSubAdminId: getCurrentBranchId() || '',
+                        branch_id: getCurrentBranchId() || '',
+                        _token: "{{ csrf_token() }}"
+                    }, payload),
+                    success: function(response) {
+                        if (response.status) {
+                            applyPersonalStatus(response.data);
+                            Swal.fire({
+                                title: "Saved",
+                                text: successMsg,
+                                icon: "success",
+                                confirmButtonColor: "#ff9f43"
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Could not save message.", "error");
+                    }
+                });
+            }
+
+            $("#btn-save-delivery-template").on("click", function() {
+                savePersonalTemplateSection({
+                    delivery_message_enabled: $("#delivery_message_enabled").is(':checked') ? 1 : 0,
+                    delivery_message_template: $("#deliveryMessageTemplate").val()
+                }, "Products Delivery message saved.");
+            });
+
+            $("#btn-save-reservation-template").on("click", function() {
+                savePersonalTemplateSection({
+                    reservation_message_enabled: $("#reservation_message_enabled").is(':checked') ? 1 : 0,
+                    reservation_message_template: $("#reservationMessageTemplate").val()
+                }, "Table Reservation message saved.");
             });
 
             // Save configuration

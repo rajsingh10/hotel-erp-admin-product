@@ -5,7 +5,9 @@ namespace App\Http\Controllers\api;
 use App\Http\Controllers\Controller;
 use App\Models\Table_no;
 use App\Models\TableReservation;
+use App\Services\PersonalWhatsAppService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
 
 class ReservationController extends Controller
@@ -116,6 +118,8 @@ class ReservationController extends Controller
             'order_id'     => null,
         ]);
 
+        $this->notifyReservationWhatsApp($reservation, $branchId);
+
         return response()->json([
             'status'      => true,
             'message'     => 'Reservation saved successfully!',
@@ -201,6 +205,8 @@ class ReservationController extends Controller
             Table_no::where('id', $reservation->table_id)->update($tableStatus);
         }
 
+        $this->notifyReservationWhatsApp($reservation, $this->resolveBranchId($request));
+
         return response()->json([
             'status'      => true,
             'message'     => 'Reservation status updated!',
@@ -234,6 +240,8 @@ class ReservationController extends Controller
             'order_id'     => null,
         ]);
 
+        $this->notifyReservationWhatsApp($reservation, (int) ($reservation->branch_id ?? 0));
+
         return response()->json(['status' => true, 'message' => 'Reservation cancelled.']);
     }
 
@@ -252,5 +260,20 @@ class ReservationController extends Controller
         }
 
         return response()->json(['status' => true, 'data' => $reservation]);
+    }
+
+    private function notifyReservationWhatsApp(TableReservation $reservation, ?int $fallbackBranchId = null): void
+    {
+        try {
+            $branchId = (int) ($reservation->branch_id ?: $fallbackBranchId);
+            if ($branchId > 0) {
+                PersonalWhatsAppService::sendReservationMessage($branchId, $reservation);
+            }
+        } catch (\Throwable $e) {
+            Log::warning('Reservation Personal WhatsApp failed', [
+                'reservation_id' => $reservation->id,
+                'error' => $e->getMessage(),
+            ]);
+        }
     }
 }
