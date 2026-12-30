@@ -106,6 +106,10 @@ Route::get('public/storage/{path}', \App\Http\Controllers\TenantStorageControlle
     ->where('path', '.*')
     ->name('tenant.storage.public');
 
+Route::get('/wa-invoice/{token}/{file}', function (string $token, string $file) {
+    return \App\Services\PersonalWhatsAppService::servePublicInvoice($token, $file);
+})->where('file', '[A-Za-z0-9._-]+')->name('wa.invoice.public');
+
 Route::middleware(['guest:web'])->group(function () {
     Route::get('/', [AuthController::class, 'signin'])->name('auth.signin');
     // Route::post('/loginweb', [LoginController::class, 'login'])->name('login');

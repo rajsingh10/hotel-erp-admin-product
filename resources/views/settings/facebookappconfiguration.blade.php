@@ -420,6 +420,121 @@
                 margin-left: 0 !important;
             }
         }
+        .wa-channel-picker {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 8px 0 20px;
+        }
+        .wa-channel-card {
+            flex: 1 1 260px;
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            background: #fff;
+            padding: 14px 16px;
+            text-align: left;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+        .wa-channel-card.active {
+            border-color: #25d366;
+            background: #f0fdf4;
+            box-shadow: 0 0 0 3px rgba(37, 211, 102, 0.12);
+        }
+        .wa-channel-card h6 {
+            margin: 0 0 4px;
+            font-weight: 700;
+            color: #1b2850;
+        }
+        .wa-channel-card p {
+            margin: 0;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .wa-channel-card .wa-channel-check {
+            float: right;
+            color: #25d366;
+            font-size: 18px;
+            display: none;
+        }
+        .wa-channel-card.active .wa-channel-check {
+            display: inline;
+        }
+        .personal-qr-box {
+            min-height: 220px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: #f8fafc;
+            border: 1px dashed #cbd5e1;
+            border-radius: 12px;
+            padding: 16px;
+        }
+        .personal-qr-box img {
+            max-width: 240px;
+            width: 100%;
+        }
+        .wa-var-chip {
+            display: inline-block;
+            background: #eef2ff;
+            color: #3730a3;
+            border: 1px solid #c7d2fe;
+            border-radius: 14px;
+            padding: 3px 10px;
+            font-size: 12px;
+            margin: 0 6px 8px 0;
+            cursor: pointer;
+        }
+        .personal-login-card {
+            border: 1px solid #c8e6c9;
+            background: #fff;
+            border-radius: 10px;
+            padding: 10px 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+            max-width: 420px;
+        }
+        .personal-login-card .personal-login-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .personal-login-card .wa-login-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: 50%;
+            background: #25d366;
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+        .personal-login-card .personal-login-title {
+            font-weight: 700;
+            color: #1b2850;
+            margin: 0;
+            font-size: 14px;
+        }
+        .personal-login-card .personal-login-sub {
+            margin: 0;
+            font-size: 12px;
+            color: #6b7280;
+        }
+        .personal-login-card .btn-personal-logout {
+            background: none;
+            border: none;
+            color: #2563eb;
+            font-weight: 600;
+            padding: 0;
+        }
+        #personalMessageTemplate {
+            min-height: 180px;
+            font-family: inherit;
+        }
     </style>
 
     <div class="content">
@@ -437,6 +552,21 @@
         <div class="card">
             <div class="card-body">
                 <div id="configFormSection" style="display: none;">
+                    <p class="text-muted mb-2">Choose how sale bills should be sent on WhatsApp. Business API stays as it is.</p>
+                    <div class="wa-channel-picker">
+                        <button type="button" class="wa-channel-card active" id="waChannelApi" data-method="api">
+                            <span class="wa-channel-check"><i class="fas fa-check-circle"></i></span>
+                            <h6>WhatsApp Business API</h6>
+                            <p>Current Cloud API credentials and approved templates.</p>
+                        </button>
+                        <button type="button" class="wa-channel-card" id="waChannelPersonal" data-method="personal">
+                            <span class="wa-channel-check"><i class="fas fa-check-circle"></i></span>
+                            <h6>Personal WhatsApp</h6>
+                            <p>Scan QR (WhatsApp Web style) and send custom text + invoice PDF.</p>
+                        </button>
+                    </div>
+
+                    <div id="apiChannelPanels">
                     <!-- Tab Navigation -->
                     <ul class="nav nav-tabs" id="configTabs" role="tablist">
                         <li class="nav-item" role="presentation">
@@ -553,6 +683,80 @@
                                         <!-- Templates will be loaded here -->
                                     </tbody>
                                 </table>
+                            </div>
+                        </div>
+                    </div>
+                    </div>
+
+                    <div id="personalChannelPanel" style="display: none;">
+                        <div class="d-flex align-items-center mb-3 mt-1">
+                            <h5 class="mb-0">Personal WhatsApp</h5>
+                            <span class="status-badge status-disconnected" id="personalStatusBadge">Disconnected</span>
+                        </div>
+                        <p class="text-muted mb-3">Scan QR to link your phone. Sale bills will send this message with the invoice PDF.</p>
+
+                        <!-- Personal WhatsApp Daily Usage Card -->
+                        <div class="p-3 mb-3 rounded-3 border" style="background: #f8fafc; border-color: #e2e8f0 !important;" id="personalDailyUsageCard">
+                            <div class="d-flex justify-content-between align-items-start gap-2 mb-2">
+                                <div>
+                                    <div class="fw-bold text-dark" style="font-size: 14px;">Personal WhatsApp daily usage</div>
+                                    <div class="text-muted" style="font-size: 12px;" id="pwaUsageCountText">0 of 100 messages sent today</div>
+                                </div>
+                                <span class="badge rounded-pill px-2 py-1" id="pwaRemainingBadge" style="background: #dcfce7; color: #15803d; font-size: 11px; font-weight: 700;">100 REMAINING</span>
+                            </div>
+                            <div class="progress mb-2" style="height: 6px; background-color: #e2e8f0; border-radius: 999px;">
+                                <div class="progress-bar" id="pwaUsageProgressBar" role="progressbar" style="width: 0%; background-color: #16a34a; border-radius: 999px;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100"></div>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center" style="font-size: 11.5px;">
+                                <span class="fw-semibold text-success" id="pwaUsageStatusText">Personal WhatsApp active</span>
+                                <span class="text-muted" id="pwaUsageResetText">Resets {{ now()->addDay()->startOfDay()->format('d M Y, g:i a') }}</span>
+                            </div>
+                        </div>
+
+                        <div class="personal-login-card mb-4" id="personalLoginBar">
+                            <div class="personal-login-left">
+                                <span class="wa-login-icon"><i class="fab fa-whatsapp"></i></span>
+                                <div>
+                                    <p class="personal-login-title">Send via Personal WhatsApp</p>
+                                    <p class="personal-login-sub" id="personalConnectedPhone">Not connected</p>
+                                </div>
+                            </div>
+                            <div>
+                                <button type="button" class="btn btn-sm btn-success" id="btn-personal-connect">Connect</button>
+                                <button type="button" class="btn-personal-logout" id="btn-personal-logout" style="display: none;">Logout</button>
+                            </div>
+                        </div>
+
+                        <div class="row mb-4">
+                            <div class="col-lg-5">
+                                <div class="personal-qr-box" id="personalQrWrap">
+                                    <span class="text-muted" id="personalQrHint">Click Connect and scan the QR from WhatsApp &rarr; Linked devices.</span>
+                                </div>
+                            </div>
+                            <div class="col-lg-7">
+                                <label class="fw-semibold">Sale message</label>
+                                <div class="mb-2">
+                                    <span class="wa-var-chip" data-var="{Firm_Name}">{Firm_Name}</span>
+                                    <span class="wa-var-chip" data-var="{Transaction_Type}">{Transaction_Type}</span>
+                                    <span class="wa-var-chip" data-var="{Invoice_Amount}">{Invoice_Amount}</span>
+                                    <span class="wa-var-chip" data-var="{Transaction_Balance}">{Transaction_Balance}</span>
+                                    <span class="wa-var-chip" data-var="{Invoice_No}">{Invoice_No}</span>
+                                    <span class="wa-var-chip" data-var="{Customer_Name}">{Customer_Name}</span>
+                                </div>
+                                <textarea id="personalMessageTemplate" class="form-control"></textarea>
+                                <div class="form-check mt-3">
+                                    <input class="form-check-input" type="checkbox" id="personal_send_to_party" checked>
+                                    <label class="form-check-label" for="personal_send_to_party">Send message to customer</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="personal_copy_to_self">
+                                    <label class="form-check-label" for="personal_copy_to_self">Send a copy to this connected WhatsApp</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="personal_attach_pdf" checked>
+                                    <label class="form-check-label" for="personal_attach_pdf">Attach sale bill PDF</label>
+                                </div>
+                                <button type="button" class="btn btn-submit mt-3" id="btn-save-personal-template">Save Message</button>
                             </div>
                         </div>
                     </div>
@@ -767,7 +971,302 @@
                 // Small delay to ensure localStorage is updated
                 setTimeout(function() {
                     loadConfiguration();
+                    loadPersonalWhatsApp();
                 }, 200);
+            });
+
+            var personalPollTimer = null;
+
+            function personalWaQuery() {
+                const branchId = getCurrentBranchId();
+                if (branchId) {
+                    return "?branch_id=" + encodeURIComponent(branchId) + "&selectedSubAdminId=" + encodeURIComponent(branchId);
+                }
+                return "?selectedSubAdminId=";
+            }
+
+            function setWaChannel(method, persist) {
+                const isPersonal = method === 'personal';
+                $("#waChannelApi").toggleClass('active', !isPersonal);
+                $("#waChannelPersonal").toggleClass('active', isPersonal);
+                $("#apiChannelPanels").toggle(!isPersonal);
+                $("#personalChannelPanel").toggle(isPersonal);
+                if (persist) {
+                    $.ajax({
+                        url: "/api/personal-whatsapp",
+                        type: "POST",
+                        headers: { "Authorization": "Bearer " + authToken },
+                        data: {
+                            send_method: isPersonal ? 'personal' : 'api',
+                            selectedSubAdminId: getCurrentBranchId() || '',
+                            branch_id: getCurrentBranchId() || '',
+                            _token: "{{ csrf_token() }}"
+                        }
+                    });
+                }
+            }
+
+            function applyPersonalStatus(data) {
+                if (!data) return;
+                if (data.message_template) {
+                    $("#personalMessageTemplate").val(data.message_template);
+                }
+                $("#personal_send_to_party").prop('checked', data.send_to_party !== false);
+                $("#personal_copy_to_self").prop('checked', !!data.copy_to_self);
+                $("#personal_attach_pdf").prop('checked', data.attach_pdf !== false);
+
+                setWaChannel(data.send_method === 'personal' ? 'personal' : 'api', false);
+
+                if (data.connected) {
+                    $("#personalStatusBadge").removeClass('status-disconnected').addClass('status-connected').text('Connected');
+                    $("#personalConnectedPhone").text(data.connected_phone ? ('Logged in with ' + data.connected_phone) : 'Logged in');
+                    $("#btn-personal-connect").hide();
+                    $("#btn-personal-logout").show();
+                    $("#personalQrWrap").html('<span class="text-success">Connected</span>');
+                } else {
+                    $("#personalStatusBadge").removeClass('status-connected').addClass('status-disconnected').text('Disconnected');
+                    $("#personalConnectedPhone").text('Not connected');
+                    $("#btn-personal-connect").show();
+                    $("#btn-personal-logout").hide();
+                }
+
+                if (data.daily_usage) {
+                    var sent = parseInt(data.daily_usage.sent || 0, 10);
+                    var limit = parseInt(data.daily_usage.limit || 100, 10);
+                    var remaining = Math.max(0, parseInt(data.daily_usage.remaining ?? (limit - sent), 10));
+                    var pct = limit > 0 ? Math.min(100, Math.round((sent / limit) * 100)) : 0;
+
+                    $("#pwaUsageCountText").text(sent + " of " + limit + " messages sent today");
+                    $("#pwaRemainingBadge").text(remaining + " REMAINING");
+                    $("#pwaUsageProgressBar").css("width", pct + "%").attr("aria-valuenow", sent);
+
+                    if (remaining <= 0) {
+                        $("#pwaRemainingBadge").css({ background: "#fee2e2", color: "#b91c1c" });
+                        $("#pwaUsageProgressBar").css("background-color", "#dc2626");
+                        $("#pwaUsageStatusText").removeClass("text-success text-muted").addClass("text-danger").text("Daily limit reached");
+                    } else if (data.connected) {
+                        $("#pwaRemainingBadge").css({ background: "#dcfce7", color: "#15803d" });
+                        $("#pwaUsageProgressBar").css("background-color", "#16a34a");
+                        $("#pwaUsageStatusText").removeClass("text-danger text-muted").addClass("text-success").text("Personal WhatsApp active");
+                    } else {
+                        $("#pwaRemainingBadge").css({ background: "#dcfce7", color: "#15803d" });
+                        $("#pwaUsageProgressBar").css("background-color", "#16a34a");
+                        $("#pwaUsageStatusText").removeClass("text-success text-danger").addClass("text-muted").text("Personal WhatsApp disconnected");
+                    }
+
+                    if (data.daily_usage.resets_at) {
+                        $("#pwaUsageResetText").text("Resets " + data.daily_usage.resets_at);
+                    }
+                }
+            }
+
+            function loadPersonalWhatsApp() {
+                $.ajax({
+                    url: "/api/personal-whatsapp" + personalWaQuery(),
+                    type: "GET",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    success: function(response) {
+                        if (response.status && response.data) {
+                            applyPersonalStatus(response.data);
+                        }
+                    }
+                });
+            }
+
+            function stopPersonalPoll() {
+                if (personalPollTimer) {
+                    clearInterval(personalPollTimer);
+                    personalPollTimer = null;
+                }
+            }
+
+            function showPersonalConnectedSuccess(phone) {
+                stopPersonalPoll();
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Congratulations',
+                    html: 'You have successfully logged in via WhatsApp.' + (phone ? '<br><small>Logged in with ' + phone + '</small>' : ''),
+                    confirmButtonText: 'OK',
+                    confirmButtonColor: '#25d366'
+                });
+            }
+
+            function fetchPersonalQr() {
+                $("#personalQrWrap").html('<span class="text-muted">Loading QR...</span>');
+                $.ajax({
+                    url: "/api/personal-whatsapp/qr" + personalWaQuery(),
+                    type: "GET",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    success: function(response) {
+                        const data = response.data || {};
+                        if (data.already_logged) {
+                            loadPersonalWhatsApp();
+                            showPersonalConnectedSuccess(data.phone);
+                            return;
+                        }
+                        if (data.qr) {
+                            $("#personalQrWrap").html('<img alt="WhatsApp QR" src="' + data.qr + '">');
+                            stopPersonalPoll();
+                            var qrTicks = 0;
+                            personalPollTimer = setInterval(function() {
+                                qrTicks++;
+                                $.ajax({
+                                    url: "/api/personal-whatsapp/status" + personalWaQuery(),
+                                    type: "GET",
+                                    headers: { "Authorization": "Bearer " + authToken },
+                                    success: function(st) {
+                                        if (st.status && st.data && st.data.connected) {
+                                            applyPersonalStatus(st.data);
+                                            $("#personalQrWrap").html('<span class="text-success">Connected</span>');
+                                            showPersonalConnectedSuccess(st.data.connected_phone);
+                                        }
+                                    }
+                                });
+                                if (qrTicks % 6 === 0) {
+                                    $.ajax({
+                                        url: "/api/personal-whatsapp/qr" + personalWaQuery(),
+                                        type: "GET",
+                                        headers: { "Authorization": "Bearer " + authToken },
+                                        success: function(qrRes) {
+                                            const qrData = qrRes.data || {};
+                                            if (qrData.already_logged) {
+                                                loadPersonalWhatsApp();
+                                                showPersonalConnectedSuccess(qrData.phone);
+                                            } else if (qrData.qr) {
+                                                $("#personalQrWrap").html('<img alt="WhatsApp QR" src="' + qrData.qr + '">');
+                                            }
+                                        }
+                                    });
+                                }
+                            }, 3000);
+                        }
+                    },
+                    error: function(xhr) {
+                        $("#personalQrWrap").html('<span class="text-danger">' + ((xhr.responseJSON && xhr.responseJSON.message) || 'Could not load QR.') + '</span>');
+                    }
+                });
+            }
+
+            $("#waChannelApi, #waChannelPersonal").on("click", function() {
+                setWaChannel($(this).data("method"), true);
+            });
+
+            $("#btn-personal-connect").on("click", function() {
+                $("#personalQrWrap").html('<span class="text-muted">Starting free WhatsApp link...</span>');
+                $.ajax({
+                    url: "/api/personal-whatsapp",
+                    type: "POST",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    data: {
+                        send_method: 'personal',
+                        connect: 1,
+                        init_session: 1,
+                        selectedSubAdminId: getCurrentBranchId() || '',
+                        branch_id: getCurrentBranchId() || '',
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(response) {
+                        const data = response.data || {};
+                        if (data.already_logged || data.connected) {
+                            applyPersonalStatus(data);
+                            showPersonalConnectedSuccess(data.connected_phone || data.phone);
+                            return;
+                        }
+                        if (data.qr) {
+                            $("#personalQrWrap").html('<img alt="WhatsApp QR" src="' + data.qr + '">');
+                            stopPersonalPoll();
+                            var qrTicks = 0;
+                            personalPollTimer = setInterval(function() {
+                                qrTicks++;
+                                $.ajax({
+                                    url: "/api/personal-whatsapp/status" + personalWaQuery(),
+                                    type: "GET",
+                                    headers: { "Authorization": "Bearer " + authToken },
+                                    success: function(st) {
+                                        if (st.status && st.data && st.data.connected) {
+                                            applyPersonalStatus(st.data);
+                                            $("#personalQrWrap").html('<span class="text-success">Connected</span>');
+                                            showPersonalConnectedSuccess(st.data.connected_phone);
+                                        } else if (st.data && st.data.qr) {
+                                            $("#personalQrWrap").html('<img alt="WhatsApp QR" src="' + st.data.qr + '">');
+                                        }
+                                    }
+                                });
+                                if (qrTicks > 40) stopPersonalPoll();
+                            }, 3000);
+                            return;
+                        }
+                        fetchPersonalQr();
+                    },
+                    error: function(xhr) {
+                        var msg = (xhr.responseJSON && (xhr.responseJSON.message || (xhr.responseJSON.data && xhr.responseJSON.data.message))) || 'Could not start WhatsApp. Is the bridge running?';
+                        $("#personalQrWrap").html('<span class="text-danger">' + msg + '</span>');
+                    }
+                });
+            });
+
+            $("#btn-personal-logout").on("click", function() {
+                $.ajax({
+                    url: "/api/personal-whatsapp/logout",
+                    type: "POST",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    data: {
+                        selectedSubAdminId: getCurrentBranchId() || '',
+                        branch_id: getCurrentBranchId() || '',
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(response) {
+                        stopPersonalPoll();
+                        if (response.data) {
+                            applyPersonalStatus(response.data);
+                        }
+                        $("#personalQrWrap").html('<span class="text-muted" id="personalQrHint">Click Connect and scan the QR from WhatsApp &rarr; Linked devices.</span>');
+                    }
+                });
+            });
+
+            $("#btn-save-personal-template").on("click", function() {
+                $.ajax({
+                    url: "/api/personal-whatsapp",
+                    type: "POST",
+                    headers: { "Authorization": "Bearer " + authToken },
+                    data: {
+                        send_method: 'personal',
+                        message_template: $("#personalMessageTemplate").val(),
+                        send_to_party: $("#personal_send_to_party").is(':checked') ? 1 : 0,
+                        copy_to_self: $("#personal_copy_to_self").is(':checked') ? 1 : 0,
+                        attach_pdf: $("#personal_attach_pdf").is(':checked') ? 1 : 0,
+                        selectedSubAdminId: getCurrentBranchId() || '',
+                        branch_id: getCurrentBranchId() || '',
+                        _token: "{{ csrf_token() }}"
+                    },
+                    success: function(response) {
+                        if (response.status) {
+                            applyPersonalStatus(response.data);
+                            Swal.fire({
+                                title: "Saved",
+                                text: "Sale message saved. New sale bills will use this text with the PDF.",
+                                icon: "success",
+                                confirmButtonColor: "#ff9f43"
+                            });
+                        }
+                    },
+                    error: function(xhr) {
+                        Swal.fire("Error!", (xhr.responseJSON && xhr.responseJSON.message) || "Could not save message.", "error");
+                    }
+                });
+            });
+
+            $(document).on("click", ".wa-var-chip", function() {
+                const token = $(this).data("var");
+                const area = document.getElementById("personalMessageTemplate");
+                if (!area) return;
+                const start = area.selectionStart || 0;
+                const end = area.selectionEnd || 0;
+                const value = area.value || '';
+                area.value = value.slice(0, start) + token + value.slice(end);
+                area.focus();
+                area.selectionStart = area.selectionEnd = start + String(token).length;
             });
 
             // Save configuration
@@ -1360,6 +1859,7 @@
             // Wait a bit for header branch selector to be initialized
             setTimeout(function() {
                 loadConfiguration();
+                loadPersonalWhatsApp();
             }, 500);
 
             // Resize handler for responsive behavior

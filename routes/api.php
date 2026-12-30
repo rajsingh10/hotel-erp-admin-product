@@ -56,6 +56,7 @@ use App\Http\Controllers\api\DebitNoteItemApiController;
 use App\Http\Controllers\api\ReservationController;
 use App\Http\Controllers\api\SmtpSettingController;
 use App\Http\Controllers\api\FacebookAppConfigurationController;
+use App\Http\Controllers\api\PersonalWhatsAppController;
 
 /*
 |--------------------------------------------------------------------------
@@ -409,6 +410,14 @@ Route::middleware(['auth.api'])->group(function () {
     Route::get('/facebook-app-configurations/{id}', [FacebookAppConfigurationController::class, 'show'])->name('facebook-app-configurations.show');
     Route::put('/facebook-app-configurations/{id}', [FacebookAppConfigurationController::class, 'update'])->name('facebook-app-configurations.update');
     Route::delete('/facebook-app-configurations/{id}', [FacebookAppConfigurationController::class, 'destroy'])->name('facebook-app-configurations.destroy');
+
+    // Personal WhatsApp (local Baileys bridge + daily usage)
+    Route::get('/personal-whatsapp', [PersonalWhatsAppController::class, 'show']);
+    Route::post('/personal-whatsapp', [PersonalWhatsAppController::class, 'save']);
+    Route::get('/personal-whatsapp/status', [PersonalWhatsAppController::class, 'status']);
+    Route::get('/personal-whatsapp/qr', [PersonalWhatsAppController::class, 'qr']);
+    Route::post('/personal-whatsapp/logout', [PersonalWhatsAppController::class, 'logout']);
+    Route::post('/sales/{id}/resend-whatsapp', [SalesController::class, 'resendWhatsApp']);
 
     // Company Rules APIs
     Route::post('/company-rules/update', [GeneralSettingController::class, 'updateCompanyRules'])->name('general-company-settings.update');

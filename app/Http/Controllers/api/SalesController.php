@@ -14,6 +14,7 @@ use App\Models\Table_no;
 use App\Models\User;
 use App\Models\UserDetail;
 use App\Services\OrderActivityLogService;
+use App\Services\PersonalWhatsAppService;
 use App\Services\PosPricingService;
 use App\Services\RecipeStockService;
 use Barryvdh\DomPDF\Facade\Pdf;
@@ -1347,9 +1348,20 @@ class SalesController extends Controller
                 if ($shopSetting && $shopSetting->customer_whatsapp_message) {
                     $phone = $customer_phone ?? ($customer_id ? \App\Models\User::find($customer_id)->phone ?? null : null);
                     if ($phone) {
-                        $fbConfig = \App\Models\FacebookAppConfiguration::where('branch_id', $branchIdToUse)
-                            ->where('isDeleted', 0)
-                            ->first();
+                        if (PersonalWhatsAppService::isPersonalSelected((int) $branchIdToUse)) {
+                            $customerObj = $customer_id ? \App\Models\User::find($customer_id) : (object) ['name' => $cust_name ?? 'Customer'];
+                            $invoiceMeta = $this->generateSalesInvoicePdfForWhatsApp($order, (int) $branchIdToUse, $customerObj, $phone);
+                            $this->sendPersonalWhatsAppIfSelected(
+                                (int) $branchIdToUse,
+                                $customerObj,
+                                $order,
+                                (string) $phone,
+                                $invoiceMeta
+                            );
+                        } else {
+                            $fbConfig = \App\Models\FacebookAppConfiguration::where('branch_id', $branchIdToUse)
+                                ->where('isDeleted', 0)
+                                ->first();
                         
                         if (!$fbConfig) {
                             $fbConfig = \App\Models\FacebookAppConfiguration::where('branch_id', $userData->id)
@@ -1492,6 +1504,7 @@ class SalesController extends Controller
                                 }
                                 }
                             }
+                        }
                         }
                     }
                 }
@@ -4806,5 +4819,193 @@ class SalesController extends Controller
             return response()->json(['status' => true, 'message' => 'Order type updated successfully.']);
         }
         return response()->json(['status' => false, 'message' => 'Order not found.'], 404);
+    }
+
+    /**
+     * Generate sale invoice PDF bytes & metadata for WhatsApp attachment.
+     */
+    private function generateSalesInvoicePdfForWhatsApp(Order $order, int $branchId, $customer = null, ?string $phone = null): ?array
+    {
+        try {
+            $shopSetting = Setting::where('branch_id', $branchId)->first();
+            $orderItems = OrderItem::with('product', 'quantityType')->where('order_id', $order->id)->get();
+            $subtotal = $orderItems->sum('total_amount');
+            $discountPercent = $order->discount ?? 0;
+            $discountAmount = ($discountPercent / 100) * $subtotal;
+            $afterDiscount = $subtotal - $discountAmount;
+
+            $taxDetails = [];
+            if ($order->gst_option === 'with_gst') {
+                $taxIds = is_string($order->tax_id) ? json_decode($order->tax_id, true) : $order->tax_id;
+                if (is_array($taxIds) && ! empty($taxIds)) {
+                    $taxes = TaxRate::whereIn('id', $taxIds)->get();
+                    foreach ($taxes as $tax) {
+                        $taxAmount = ($tax->tax_rate / 100) * $afterDiscount;
+                        $taxDetails[] = [
+                            'name' => $tax->tax_name,
+                            'rate' => $tax->tax_rate,
+                            'amount' => $taxAmount,
+                            'formatted_amount' => number_format($taxAmount, 2),
+                        ];
+                    }
+                }
+            }
+
+            $finalTotal = $afterDiscount + collect($taxDetails)->sum('amount');
+            $paidAmount = PaymentStore::where('order_id', $order->id)->where('isDeleted', 0)->sum('payment_amount');
+            $pendingAmount = $order->remaining_amount ?? 0;
+
+            $formatCurrency = function ($amount) use ($shopSetting) {
+                $amount = number_format((float) $amount, 2);
+                $symbol = $shopSetting->currency_symbol ?? '₹';
+                $position = $shopSetting->currency_position ?? 'left';
+
+                return $position === 'right' ? $amount . $symbol : $symbol . $amount;
+            };
+
+            $custName = $customer->name ?? 'Customer';
+            $custPhone = $phone ?? ($customer->phone ?? '');
+
+            $pdfData = [
+                'view_id' => $order->id,
+                'sales' => $order,
+                'setting' => $shopSetting,
+                'orderItems' => $orderItems,
+                'salesItems' => $orderItems,
+                'customer' => ['name' => $custName, 'email' => $customer->email ?? '', 'phone' => $custPhone, 'address' => ''],
+                'subtotal' => $formatCurrency($subtotal),
+                'discountPercent' => $discountPercent,
+                'discountAmount' => $formatCurrency($discountAmount),
+                'afterDiscount' => (float) $afterDiscount,
+                'formattedAfterDiscount' => $formatCurrency($afterDiscount),
+                'finalTotal' => $formatCurrency($finalTotal),
+                'taxDetails1' => $taxDetails,
+                'paidAmount' => $paidAmount,
+                'pendingAmount' => $pendingAmount,
+            ];
+
+            $viewName = (isset($shopSetting->invoice_size) && $shopSetting->invoice_size === 'small')
+                ? 'sales.salse-invoice-small-pdf'
+                : 'sales.salse-invoice-pdf';
+
+            if (isset($shopSetting->invoice_size) && $shopSetting->invoice_size === 'small') {
+                $pdf = make_thermal_invoice_pdf($viewName, $pdfData, $orderItems ?? 1, 226.77);
+            } else {
+                $pdf = Pdf::loadView($viewName, $pdfData);
+                $pdf->setPaper('A4', 'portrait');
+            }
+
+            $pdfContent = $pdf->output();
+            $fileName = 'invoice_' . $order->id . '_' . date('Ymd_His') . '.pdf';
+
+            return [
+                'pdf_bytes' => $pdfContent,
+                'file_name' => $fileName,
+                'pendingAmountNumeric' => (float) $pendingAmount,
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('generateSalesInvoicePdfForWhatsApp failed', [
+                'order_id' => $order->id,
+                'error' => $e->getMessage(),
+            ]);
+
+            return null;
+        }
+    }
+
+    /**
+     * Send sale invoice via Personal WhatsApp when that channel is selected.
+     * Returns true/false when personal is selected, or null to keep Business API path.
+     */
+    private function sendPersonalWhatsAppIfSelected(int $branchId, $customer, $order, string $phoneNumber, ?array $invoiceMeta): ?bool
+    {
+        if (! PersonalWhatsAppService::isPersonalSelected($branchId)) {
+            return null;
+        }
+
+        $pending = null;
+        if (is_array($invoiceMeta) && array_key_exists('pendingAmountNumeric', $invoiceMeta)) {
+            $pending = $invoiceMeta['pendingAmountNumeric'];
+        }
+
+        $vars = PersonalWhatsAppService::saleVars($order, $customer, $branchId, [
+            'pending' => $pending ?? ($order->remaining_amount ?? $order->pending_amount ?? null),
+        ]);
+
+        $result = PersonalWhatsAppService::sendSaleMessage($branchId, $phoneNumber, $vars, $invoiceMeta);
+        if (! empty($result['success'])) {
+            Log::info('Personal WhatsApp sale message sent', [
+                'order_id' => $order->id,
+                'branch_id' => $branchId,
+                'phone' => $phoneNumber,
+            ]);
+
+            return true;
+        }
+
+        Log::warning('Personal WhatsApp sale message skipped or failed', [
+            'order_id' => $order->id,
+            'branch_id' => $branchId,
+            'phone' => $phoneNumber,
+            'error' => $result['message'] ?? 'unknown',
+        ]);
+
+        return false;
+    }
+
+    public function resendWhatsApp($id)
+    {
+        $order = Order::with('orderItems.product')->find($id);
+        if (! $order) {
+            return response()->json([
+                'status' => false,
+                'message' => 'Sale not found.',
+            ], 404);
+        }
+
+        $user = Auth::guard('api')->user() ?: Auth::guard('web')->user();
+        $branchId = (int) ($order->branch_id ?: ($user->branch_id ?? $user->id ?? 0));
+        $customer = User::select('id', 'name', 'phone', 'email')->find($order->user_id);
+        $phone = preg_replace('/[^0-9]/', '', (string) ($customer->phone ?? ''));
+
+        if (! $customer || $phone === '') {
+            return response()->json([
+                'status' => false,
+                'message' => 'Customer phone number is missing.',
+            ], 422);
+        }
+
+        $invoiceMeta = $this->generateSalesInvoicePdfForWhatsApp($order, $branchId, $customer, $phone);
+
+        if (PersonalWhatsAppService::isPersonalSelected($branchId)) {
+            $pending = is_array($invoiceMeta) ? ($invoiceMeta['pendingAmountNumeric'] ?? null) : null;
+            $vars = PersonalWhatsAppService::saleVars($order, $customer, $branchId, [
+                'pending' => $pending ?? ($order->remaining_amount ?? $order->pending_amount ?? null),
+            ]);
+            $result = PersonalWhatsAppService::sendSaleMessage(
+                $branchId,
+                $phone,
+                $vars,
+                is_array($invoiceMeta) ? $invoiceMeta : null
+            );
+            $pdfOk = ! empty($result['pdf']) || collect($result['results'] ?? [])->contains(fn ($row) => ! empty($row['pdf']));
+            if (! empty($result['success'])) {
+                return response()->json([
+                    'status' => true,
+                    'pdf' => $pdfOk,
+                    'message' => $result['message'] ?? ($pdfOk ? 'WhatsApp sent with PDF.' : 'WhatsApp sent.'),
+                ]);
+            }
+
+            return response()->json([
+                'status' => false,
+                'message' => $result['message'] ?? 'Could not send WhatsApp. Connect Personal WhatsApp and try again.',
+            ], 422);
+        }
+
+        return response()->json([
+            'status' => false,
+            'message' => 'Personal WhatsApp is not selected for this branch.',
+        ], 422);
     }
 }

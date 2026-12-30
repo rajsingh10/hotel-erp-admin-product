@@ -41,4 +41,14 @@ return [
         'model' => env('GEMINI_VISION_MODEL', 'gemini-2.5-flash-lite'),
     ],
 
+    /*
+    | Local Baileys bridge used by Personal WhatsApp (QR / WhatsApp Web style).
+    | Start with: cd whatsapp-session-server && npm install && npm start
+    */
+    'whatsapp_session' => [
+        'url' => env('WHATSAPP_SESSION_URL', env('WHATSAPP_BRIDGE_URL', 'http://127.0.0.1:3003')),
+        'secret' => env('WHATSAPP_SESSION_SECRET', env('WHATSAPP_BRIDGE_SECRET', 'wa_session_secret_key_2026')),
+        'timeout' => (int) env('WHATSAPP_SESSION_TIMEOUT', 15),
+    ],
+
 ];
