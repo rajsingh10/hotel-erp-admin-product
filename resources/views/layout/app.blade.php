@@ -130,15 +130,117 @@
         <!-- Main Content Section -->
         <div class="page-wrapper">
             @yield('content')
+            <style>
+                .erp-app-footer {
+                    background-color: #f4f4f4;
+                    border-top: 1px solid #e5e7eb;
+                    padding: 10px 20px;
+                    text-align: center;
+                    width: 100%;
+                }
+
+                .erp-footer-inner {
+                    display: flex;
+                    flex-direction: column;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px;
+                }
+
+                .erp-footer-copy {
+                    font-size: 13.5px;
+                    font-weight: 600;
+                    line-height: 1.4;
+                    margin: 0;
+                    color: #334155;
+                    text-align: center;
+                }
+
+                .erp-footer-copy a {
+                    color: inherit;
+                    text-decoration: none;
+                }
+
+                .erp-footer-copy a:hover {
+                    text-decoration: underline;
+                }
+
+                .erp-footer-links {
+                    display: flex;
+                    flex-wrap: wrap;
+                    align-items: center;
+                    justify-content: center;
+                    gap: 4px 8px;
+                    font-size: 12px;
+                    line-height: 1.4;
+                    color: #64748b;
+                }
+
+                .erp-footer-links a {
+                    color: #64748b;
+                    text-decoration: none;
+                    font-weight: 500;
+                    transition: color 0.15s ease;
+                }
+
+                .erp-footer-links a:hover,
+                .erp-footer-links a.active {
+                    color: #ff9f43;
+                    text-decoration: underline;
+                }
+
+                .erp-footer-sep {
+                    color: #cbd5e1;
+                    user-select: none;
+                }
+
+                :root[data-theme="dark"] .erp-app-footer {
+                    background-color: #0f172a !important;
+                    border-top-color: #1e293b !important;
+                }
+
+                :root[data-theme="dark"] .erp-footer-copy {
+                    color: #94a3b8 !important;
+                }
+
+                :root[data-theme="dark"] .erp-footer-links,
+                :root[data-theme="dark"] .erp-footer-links a {
+                    color: #94a3b8 !important;
+                }
+
+                :root[data-theme="dark"] .erp-footer-links a:hover,
+                :root[data-theme="dark"] .erp-footer-links a.active {
+                    color: #ff9f43 !important;
+                }
+
+                :root[data-theme="dark"] .erp-footer-sep {
+                    color: #334155 !important;
+                }
+
+                @media (max-width: 991px) {
+                    .erp-app-footer {
+                        margin-left: 0 !important;
+                        padding: 12px 16px 76px;
+                    }
+                }
+            </style>
+            <!-- Footer with copyright and legal links -->
+            <footer class="erp-app-footer">
+                <div class="erp-footer-inner">
+                    <p class="erp-footer-copy">
+                        &copy; {{ date('Y') }} <a href="https://www.fableadtech.com/" target="_blank" rel="noopener noreferrer">Copyright - Fablead Developers Technolab</a>
+                    </p>
+                    <div class="erp-footer-links">
+                        <a href="{{ route('legal.terms') }}" class="{{ request()->routeIs('legal.terms') ? 'active' : '' }}">Terms &amp; Conditions</a>
+                        <span class="erp-footer-sep">|</span>
+                        <a href="{{ route('legal.privacy') }}" class="{{ request()->routeIs('legal.privacy') ? 'active' : '' }}">Privacy Policy</a>
+                        <span class="erp-footer-sep">|</span>
+                        <a href="{{ route('legal.refund') }}" class="{{ request()->routeIs('legal.refund') ? 'active' : '' }}">No Refund &amp; Cancellation Policy</a>
+                    </div>
+                </div>
+            </footer>
         </div>
     </div>
-
-    <!-- Footer with copyright -->
-    <footer style="text-align: center; padding: 10px 0; background-color: #f4f4f4; height: 50px;">
-        <a href="https://www.fableadtech.com/" target="_blank">
-            <h1 style="font-size: 14px; color: #333; font-weight: 600;">© <?= date('Y') ?> Copyright - Fablead Developers Technolab</h1>
-        </a>
-    </footer>
 
     @include('partials.helpline')
     @include('layout.footer')
