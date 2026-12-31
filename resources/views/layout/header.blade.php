@@ -637,6 +637,9 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
                     </a>
                     @endif
                     @if($user->role === 'admin')
+                    <a class="dropdown-item d-flex align-items-center" href="{{ route('setting.facebookappconfiguration') }}">
+                        <i class="fab fa-whatsapp text-success me-2" style="font-size: 16px; width: 18px; text-align: center;"></i> WhatsApp Configuration
+                    </a>
                     <a class="dropdown-item" href="{{ route('setting.generalsettings') }}">
                         <i class="me-2" data-feather="settings"></i> Settings
                     </a>
@@ -718,6 +721,7 @@ $canQuickDineIn = tenant_has_module('Tables') && (app('hasPermission')(9, 'view'
                 <a class="dropdown-item" href="{{ route('auth.change-password') }}">Change Password</a>
                 @endif
                 @if($user->role === 'admin')
+                <a class="dropdown-item" href="{{ route('setting.facebookappconfiguration') }}">WhatsApp Configuration</a>
                 <a class="dropdown-item" href="{{route('setting.generalsettings')}}">Settings</a>
                 <a class="dropdown-item new_branch" href="{{route('subbranch.list')}}">My Branch</a>
                 @endif
